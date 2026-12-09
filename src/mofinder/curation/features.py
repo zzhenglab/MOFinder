@@ -7,7 +7,7 @@ def clean(input_path, output_path):
     in_path = IN = IN_PATH = INOUT = input_path
     out_path = OUT = OUT_PATH = output_path
     # M:L ratio from mmol amounts (or an explicit 1:1 in the amount text), and
-    # metel_concnertation = round(metal_1_amount_value / solvent_main_ml * 1000) in mM.
+    # metel_concnertation = round(metal_1_amount_value / (solvent_main_ml + solvent_secondary_ml) * 1000) in mM.
 
     import re
     import math
@@ -65,7 +65,7 @@ def clean(input_path, output_path):
         "metal_2_amount_unit","metal_3_amount_unit",
         "linker_1_amount_value","linker_1_amount_unit",
         "linker_2_amount_unit","linker_3_amount_unit",
-        "solvent_main_ml","temperature_c"
+        "solvent_main_ml","solvent_secondary_ml","temperature_c"
     ]:
         if c not in df.columns:
             df[c] = ""
@@ -135,7 +135,10 @@ def clean(input_path, output_path):
         # ---------- metel_concnertation (mM integer) ----------
         if is_mmol(m1_u):
             m1_val = parse_num(row.get("metal_1_amount_value", ""))
-            vol_ml = parse_num(row.get("solvent_main_ml", ""))
+            main_ml = parse_num(row.get("solvent_main_ml", ""))
+            secondary_ml = parse_num(row.get("solvent_secondary_ml", ""))
+            # Total solvent volume: main plus secondary
+            vol_ml = None if main_ml is None and secondary_ml is None else (main_ml or 0) + (secondary_ml or 0)
             if m1_val is None or vol_ml is None:
                 conc_fail_non_numeric += 1
             elif vol_ml <= 0:

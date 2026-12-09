@@ -53,7 +53,7 @@ Stage outputs and the bundled processed CSVs use UTF-8 with a byte-order mark (`
 | `connectivity` | Updates `_5.csv` | Classified connectivity next to the original text |
 | `descriptions` | `_6.csv` | MOF description and derived metal information |
 
-The original `metel_concnertation` spelling remains part of the CSV schema because dataset preparation consumes that column. Concentration uses the primary metal amount in mmol and the main-solvent volume in mL, multiplied by 1000 and rounded to an integer. The ratio uses the primary metal and linker values when the reported reagent units satisfy the original mmol checks; an explicit `1:1` amount-text fallback is retained.
+The original `metel_concnertation` spelling remains part of the CSV schema because dataset preparation consumes that column. Concentration uses the primary metal amount in mmol divided by the total solvent volume in mL (main plus secondary solvent), multiplied by 1000 and rounded to an integer. The ratio uses the primary metal and linker values when the reported reagent units satisfy the original mmol checks; an explicit `1:1` amount-text fallback is retained.
 
 Each completed branch writes `curation_manifest.json` with input and lookup SHA-256 hashes, operation paths and row counts.
 
