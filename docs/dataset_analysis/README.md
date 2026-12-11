@@ -7,7 +7,7 @@ The positive cohort contains 15,340 synthesis records from 4,568 papers, counted
 | Dataset | Records |
 | --- | ---: |
 | [Positive](../../data/processed_data/processed_positive.csv) | 15,340 |
-| [Negative](../../data/processed_data/processed_negative.csv) | 15,063 |
+| [Negative](../../data/processed_data/processed_negative.csv) | 14,081 |
 | [Training](../../data/processed_data_json/train.jsonl) | 23,528 |
 | [Test / holdout](../../data/processed_data_json/holdout.jsonl) | 2,595 |
 

@@ -5,7 +5,7 @@ These tables add cleaned vessel type, vessel capacity, and agitation to the proc
 | File | Rows | Columns |
 | --- | ---: | ---: |
 | [Process_detail_positive.csv](Process_detail_positive.csv) | 15,340 | 86 |
-| [Process_detail_negative.csv](Process_detail_negative.csv) | 15,063 | 79 |
+| [Process_detail_negative.csv](Process_detail_negative.csv) | 14,081 | 79 |
 
 All source rows and values are preserved. Original `vessel_type` and `stirring` descriptions are retained as `vessel_type_raw` and `stirring_raw`. Both CSVs use UTF-8 with a byte-order mark.
 
@@ -23,15 +23,15 @@ The same category rules apply to positive and negative records:
 
 | Agitation category | Positive records | Negative records |
 | --- | ---: | ---: |
-| `No stirring` | 6,522 | 6,609 |
-| `Not reported` | 3,886 | 3,987 |
-| `Stirred before static synthesis` | 1,759 | 1,815 |
-| `Stirred before main synthesis` | 495 | 567 |
-| `Stirring reported` | 2,190 | 1,756 |
-| `Sonicated before static synthesis` | 377 | 232 |
+| `No stirring` | 6,522 | 6,255 |
+| `Not reported` | 3,886 | 3,468 |
+| `Stirred before static synthesis` | 1,759 | 1,791 |
+| `Stirred before main synthesis` | 495 | 564 |
+| `Stirring reported` | 2,190 | 1,684 |
+| `Sonicated before static synthesis` | 377 | 223 |
 | `Sonicated before main synthesis` | 22 | 1 |
 | `Sonication reported` | 24 | 39 |
-| `Shaking, vortexing, rotation and mixing` | 65 | 57 |
+| `Shaking, vortexing, rotation and mixing` | 65 | 56 |
 
 Before main synthesis means preparation before the main heating or aging step, with later conditions unspecified. Before static synthesis requires an explicitly static subsequent stage. `Stirring reported` and `Sonication reported` leave the stage unspecified. `No stirring` describes explicitly static or unstirred conditions; missing or unresolved descriptions use `Not reported`.
 

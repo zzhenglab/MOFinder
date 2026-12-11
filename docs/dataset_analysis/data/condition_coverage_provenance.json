@@ -10,8 +10,8 @@
     {
       "class": "Negative",
       "path": "data/processed_data/processed_negative.csv",
-      "sha256": "7b8b5498015a4f4e07d1bf1645d2b2cc55680543b594a4e70aa5a5e1781d2f2e",
-      "records": 15063
+      "sha256": "513031b1d2b3331fa87d7946357a10ba29540304f048db0955d72aae5e3f1d8a",
+      "records": 14081
     }
   ],
   "selection": {
@@ -36,12 +36,12 @@
   "verification": {
     "code_path": "src/mofinder/plotting/condition_coverage.py",
     "code_sha256": "e623428bc6a3cae7517b40b6d647120103decd3ca00175ee7516a272a3c70ae5",
-    "input_records": 30403,
+    "input_records": 29421,
     "positive_records": 15340,
-    "negative_records": 15063,
+    "negative_records": 14081,
     "pair_summaries_verified": 12,
     "expected_statistics_path": "docs/dataset_analysis/data/condition_coverage_expected.json",
-    "expected_statistics_sha256": "5e5c58b4e1cc8a6ed362faff984dec05ba7818bd5256015b8f29d334c1256296",
+    "expected_statistics_sha256": "1a34e500b86ac11f4c4b482f86355440999fd952eeae94d9ed52dbb3abe8e142",
     "method": "Recomputed all six parameter pairs for both classes from the pinned current CSVs, including exact coordinate multiplicities. The earlier source-comparison audit is retained separately as historical provenance."
   }
 }

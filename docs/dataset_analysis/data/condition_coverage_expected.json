@@ -15,14 +15,14 @@
     {
       "pair_id": "time_temperature",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 14397,
-      "plotted_records": 14389,
-      "omitted_missing_or_nonpositive": 674,
-      "distinct_coordinates": 778,
+      "total_records": 14081,
+      "finite_pair_records": 13431,
+      "plotted_records": 13423,
+      "omitted_missing_or_nonpositive": 658,
+      "distinct_coordinates": 765,
       "out_of_view": 0,
-      "coordinates_sha256": "a5509580b625312f9d8a504751a80c2c2d74e90000be6dba22adb0367ff73515",
-      "multiplicities_sha256": "04f89b1184c6e7684467576c6d695b7b9bc70d3b208208ffe5670220e70e539d"
+      "coordinates_sha256": "c5fb84edbebbe23617ff7f256d7eca43bdce16c9a774749e6ae79f20d064e092",
+      "multiplicities_sha256": "c8be7a9e749f8576d7d018120904370c9dd52074eabdfc420fa3c57d45a82423"
     },
     {
       "pair_id": "ratio_concentration",
@@ -39,14 +39,14 @@
     {
       "pair_id": "ratio_concentration",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 13102,
-      "plotted_records": 13072,
-      "omitted_missing_or_nonpositive": 1991,
-      "distinct_coordinates": 1915,
+      "total_records": 14081,
+      "finite_pair_records": 12147,
+      "plotted_records": 12117,
+      "omitted_missing_or_nonpositive": 1964,
+      "distinct_coordinates": 1817,
       "out_of_view": 0,
-      "coordinates_sha256": "bd1f2fe5c4fbdefb8f78aa09f7f7b013b6b11067412eb65a0e27940e8f52b4e0",
-      "multiplicities_sha256": "5114a572213bfa21f1a65256b21eb9893fdb9002098832d22286d4590af62b73"
+      "coordinates_sha256": "9f7529cbe66c501296de5faf79233de910f0ef359cdf09b5945ee0c927ede255",
+      "multiplicities_sha256": "36dc8a8f1d537411560f32f69c58243a833749844b4143305a3ee9aaf6a41df3"
     },
     {
       "pair_id": "temperature_concentration",
@@ -63,14 +63,14 @@
     {
       "pair_id": "temperature_concentration",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 13384,
-      "plotted_records": 13358,
-      "omitted_missing_or_nonpositive": 1705,
-      "distinct_coordinates": 1974,
+      "total_records": 14081,
+      "finite_pair_records": 12425,
+      "plotted_records": 12399,
+      "omitted_missing_or_nonpositive": 1682,
+      "distinct_coordinates": 1888,
       "out_of_view": 0,
-      "coordinates_sha256": "9bff4401c09c148d76df3dd9bb94a368129246a027f396b60b4702000542018e",
-      "multiplicities_sha256": "d2c62d332bc5ccb984a513c260d6fd8dbbb27e70085ee1c63a10fb63f3da2cd6"
+      "coordinates_sha256": "0743e15de590b09f2701c0482954a1e4b3293478560513286f89870396232081",
+      "multiplicities_sha256": "2c3f10926b2acbf24d1304de5706bf835c4e18157925e806e32639c42a7dabf2"
     },
     {
       "pair_id": "time_concentration",
@@ -87,14 +87,14 @@
     {
       "pair_id": "time_concentration",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 13059,
-      "plotted_records": 13025,
-      "omitted_missing_or_nonpositive": 2038,
-      "distinct_coordinates": 1619,
+      "total_records": 14081,
+      "finite_pair_records": 12116,
+      "plotted_records": 12082,
+      "omitted_missing_or_nonpositive": 1999,
+      "distinct_coordinates": 1527,
       "out_of_view": 0,
-      "coordinates_sha256": "1b91e5a6800e72505db018940db5b922c32495d1a76d9d2e04d9f01cec6180a5",
-      "multiplicities_sha256": "256ed09bab4e1df897f185505be7688b6fc7e37fd814ed13a7d6fed8d7e7751d"
+      "coordinates_sha256": "768eb7cad30d67d5cfbf07a09ed960238338698e9418747af6d15a02808b8ca9",
+      "multiplicities_sha256": "b83306331adef80d0db55a474540b6de0ab2a179e5246ddc6a23480a922eddab"
     },
     {
       "pair_id": "temperature_ratio",
@@ -111,14 +111,14 @@
     {
       "pair_id": "temperature_ratio",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 14466,
-      "plotted_records": 14455,
-      "omitted_missing_or_nonpositive": 608,
-      "distinct_coordinates": 1749,
+      "total_records": 14081,
+      "finite_pair_records": 13495,
+      "plotted_records": 13484,
+      "omitted_missing_or_nonpositive": 597,
+      "distinct_coordinates": 1712,
       "out_of_view": 0,
-      "coordinates_sha256": "767e35097d10da3410f1e050bf5d10f89c3af2b81c4523c66178341d3f9afa2b",
-      "multiplicities_sha256": "3539466d4fe81640952039a9eeababe48071e65712ddee5153e2bacd70b1491a"
+      "coordinates_sha256": "76718c9cc53102ae9f6faf36d624bb04f172366a2565584baa030cf58de9a3a4",
+      "multiplicities_sha256": "969a4daabd1cfbdb195f8eb34465b494258064cf6a82b67c789701666e2c389b"
     },
     {
       "pair_id": "time_ratio",
@@ -135,14 +135,14 @@
     {
       "pair_id": "time_ratio",
       "class": "Negative",
-      "total_records": 15063,
-      "finite_pair_records": 13804,
-      "plotted_records": 13785,
-      "omitted_missing_or_nonpositive": 1278,
-      "distinct_coordinates": 1506,
+      "total_records": 14081,
+      "finite_pair_records": 12848,
+      "plotted_records": 12829,
+      "omitted_missing_or_nonpositive": 1252,
+      "distinct_coordinates": 1450,
       "out_of_view": 0,
-      "coordinates_sha256": "a9a12f4e8000c5091e16d936aa5a88c4825f3328ac4b219020909ba5158f3c88",
-      "multiplicities_sha256": "3aacf76c8b92e122d2ecbf68dcff6fbdefa56e156f6dab5422f596f66148d7ec"
+      "coordinates_sha256": "4e1087c08af4ced8c0734283099100ce39c3b178acf40d3252c2bb22d12d124f",
+      "multiplicities_sha256": "ae81b16ba29ebdcfb371e02641e0c167541a3b8e65fdf616e45d1781967be8ea"
     }
   ]
 }

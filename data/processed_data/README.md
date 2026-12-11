@@ -5,14 +5,14 @@ Start with the processed positive and negative synthesis records below to prepar
 | File or folder | Contents | Rows |
 | --- | --- | ---: |
 | [processed_positive.csv](processed_positive.csv) | Processed positive synthesis records from 4,568 papers | 15,340 |
-| [processed_negative.csv](processed_negative.csv) | Processed negative synthesis records, including reconstructed conditions | 15,063 |
+| [processed_negative.csv](processed_negative.csv) | Processed negative synthesis records, including reconstructed conditions | 14,081 |
 | [publication_years.csv](publication_years.csv) | Publication years for 13,770 papers, used for dataset preparation | 13,773 |
 | [literature_metadata.csv](literature_metadata.csv) | Six bibliographic fields for 13,770 papers, used for abstract screening | 13,773 |
 | [positive_extraction_200.csv](positive_extraction_200.csv) | Raw model extraction records for the [200-paper benchmark](../../benchmarks/positive_extraction/README.md) | 913 |
 | [negative_extraction_gpt55_xhigh.csv](negative_extraction_gpt55_xhigh.csv) | Raw negative reconstruction records for the [100-paper benchmark](../../docs/negative_extraction.md#benchmark-evaluation), gpt-5.5 with extra high reasoning | 1,128 |
 | [negative_extraction_gpt55_none.csv](negative_extraction_gpt55_none.csv) | Raw negative reconstruction records for the same benchmark, gpt-5.5 without reasoning | 1,295 |
 | [literature_retrieval/](literature_retrieval/README.md) | Article and supporting-information inventories for 7,435 retained papers | 7,437 each |
-| [with_process_details/](with_process_details/README.md) | Positive/negative tables with cleaned vessel type, capacity, and agitation | 15,340 / 15,063 |
+| [with_process_details/](with_process_details/README.md) | Positive/negative tables with cleaned vessel type, capacity, and agitation | 15,340 / 14,081 |
 | [transfer/](transfer/) | Raw positive-extraction and negative-reconstruction outputs for other materials classes | 652 / 309 |
 
 Paper counts use normalized unique DOIs. The bibliography and retrieval inventories preserve duplicate source rows; the `Rows` column reports those stored rows.

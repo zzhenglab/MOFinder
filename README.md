@@ -84,7 +84,7 @@ Paper counts use normalized unique DOIs. The starting literature corpus contains
 | File | Contents | Records |
 | --- | --- | ---: |
 | [`data/processed_data/processed_positive.csv`](data/processed_data/processed_positive.csv) | Positive synthesis records from 4,568 papers, after curation and before dataset filtering | 15,340 |
-| [`data/processed_data/processed_negative.csv`](data/processed_data/processed_negative.csv) | Reconstructed negative records after curation, before dataset filtering | 15,063 |
+| [`data/processed_data/processed_negative.csv`](data/processed_data/processed_negative.csv) | Reconstructed negative records after curation, before dataset filtering | 14,081 |
 | [`data/processed_data_json/train.jsonl`](data/processed_data_json/train.jsonl) | Training set: 11,968 P and 11,560 N | 23,528 |
 | [`data/processed_data_json/holdout.jsonl`](data/processed_data_json/holdout.jsonl) | Holdout set: 1,320 P and 1,275 N | 2,595 |
 
