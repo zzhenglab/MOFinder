@@ -87,7 +87,7 @@ def clean(input_path, output_path):
     ratio_fail_non_numeric = 0
     ratio_fail_zero = 0
 
-    # Counters for metel_concnertation (mM integer)
+    # Counters for metel_concnertation (mM, one decimal)
     conc_ok = 0
     conc_fail_unit = 0
     conc_fail_missing = 0
@@ -132,7 +132,7 @@ def clean(input_path, output_path):
                 else:
                     ratio_fail_missing += 1
 
-        # ---------- metel_concnertation (mM integer) ----------
+        # ---------- metel_concnertation (mM, one decimal) ----------
         if is_mmol(m1_u):
             m1_val = parse_num(row.get("metal_1_amount_value", ""))
             main_ml = parse_num(row.get("solvent_main_ml", ""))
@@ -149,7 +149,8 @@ def clean(input_path, output_path):
                     conc_fail_non_numeric += 1
                 else:
                     conc_mM = conc_M * 1000.0         # convert to mM
-                    conc_mM_col[idx] = str(int(round(conc_mM)))
+                    text = f"{conc_mM:.1f}"                # one decimal; a trailing .0 is dropped (41.0 -> 41)
+                    conc_mM_col[idx] = text[:-2] if text.endswith(".0") else text
                     conc_ok += 1
         else:
             conc_fail_unit += 1
@@ -173,7 +174,7 @@ def clean(input_path, output_path):
     print(f"Failed due to zero linker_1 amount: {ratio_fail_zero}")
     print(f"Other failures or missing pieces: {ratio_fail_missing}")
 
-    print_header("Concentration summary (metel_concnertation in mM, integer)")
+    print_header("Concentration summary (metel_concnertation in mM, one decimal)")
     print(f"Computed: {conc_ok}")
     print(f"Failed due to metal_1 unit not mmol: {conc_fail_unit}")
     print(f"Failed due to non numeric amount or volume: {conc_fail_non_numeric}")

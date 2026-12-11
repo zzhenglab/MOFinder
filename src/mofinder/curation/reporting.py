@@ -203,7 +203,7 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Unique M:L ratios: {ratio_series.nunique()}")
     value_counts_table(ratio_series, top=30)
 
-    # concentration (mM, integer in the pipeline)
+    # concentration (mM, one decimal in the pipeline)
     conc_col = "metel_concnertation" if "metel_concnertation" in df.columns else None
     conc_series = df[conc_col].astype(str).str.strip() if conc_col else pd.Series([], dtype=str)
     conc_series = conc_series[conc_series != ""]

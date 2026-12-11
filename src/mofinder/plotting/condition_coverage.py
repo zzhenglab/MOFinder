@@ -16,7 +16,7 @@ PARAMETERS = {
     "time": {"column": "time_h", "label": "Time (h)",
              "limits": (0.001, 10000), "scale": "log", "ticks": (0.001, 0.1, 10, 1000)},
     "concentration": {"column": "metel_concnertation", "label": "Metal concentration (mM)",
-                      "limits": (0.7, 10000000), "scale": "log", "ticks": (1, 100, 10000, 1000000)},
+                      "limits": (0.07, 10000000), "scale": "log", "ticks": (1, 100, 10000, 1000000)},
     "ratio": {"column": "M_L_ratio", "label": "Metal-to-linker ratio",
               "limits": (0.007, 1000000), "scale": "log", "ticks": (0.01, 1, 100, 10000, 1000000)},
 }

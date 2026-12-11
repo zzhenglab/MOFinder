@@ -4,13 +4,13 @@
     {
       "class": "Positive",
       "path": "data/processed_data/processed_positive.csv",
-      "sha256": "5784ac3883f911c40fc75756565da5afc17493e9a6ff0a543c8675cc922fc700",
+      "sha256": "7cdf900394746c0d1346a93e239aa44470baf25b0d075bc4e3946338407f2162",
       "records": 15340
     },
     {
       "class": "Negative",
       "path": "data/processed_data/processed_negative.csv",
-      "sha256": "513031b1d2b3331fa87d7946357a10ba29540304f048db0955d72aae5e3f1d8a",
+      "sha256": "e8013eceaacceb8e9856c2678164f94ffd05bc1ea25404a2b6f7c75d6948adab",
       "records": 14081
     }
   ],
@@ -41,7 +41,7 @@
     "negative_records": 14081,
     "pair_summaries_verified": 12,
     "expected_statistics_path": "docs/dataset_analysis/data/condition_coverage_expected.json",
-    "expected_statistics_sha256": "1a34e500b86ac11f4c4b482f86355440999fd952eeae94d9ed52dbb3abe8e142",
+    "expected_statistics_sha256": "e00d7a6efe29f3a46ea1b1a8242b2225d070879f4a5e47d1ab5e34cd951c0c01",
     "method": "Recomputed all six parameter pairs for both classes from the pinned current CSVs, including exact coordinate multiplicities. The earlier source-comparison audit is retained separately as historical provenance."
   }
 }
