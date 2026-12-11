@@ -24,8 +24,8 @@
       "input_columns": 76,
       "output_columns": 79,
       "input": "data/processed_data/processed_negative.csv",
-      "input_sha256": "3076c1dc08a61f7c4db1ca15ed4a5c415ddbe348cba7b4af3d609a0994bbf686",
-      "sha256": "439ef32cf528891a8765949472ccb4d1f2ef1a38020fc8006a7be79ae24852d4",
+      "input_sha256": "7b8b5498015a4f4e07d1bf1645d2b2cc55680543b594a4e70aa5a5e1781d2f2e",
+      "sha256": "2eb5cc15b808641a26a58f02ca5d331619c5c3c575bfd83d61251c7c9e64a811",
       "retained_cells_and_order_equal": true,
       "raw_column_renames": {
         "vessel_type": "vessel_type_raw",
