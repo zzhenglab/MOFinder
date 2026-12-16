@@ -2,7 +2,7 @@
 
 [Code](../../../src/mofinder/evaluation/calibration.py) and [one prediction CSV](predictions.csv) for three models on the same 2,595 holdout reactions.
 
-The prediction inputs match the [holdout at commit 200cdcf](https://github.com/zzhenglab/MOFinder-archive-20261101/blob/200cdcf6272fbd31ceca8227d7762e59583460df/data/processed_data_json/holdout.jsonl). The archive is private and requires permission. The current holdout differs in 14 input records; no model rerun or rescoring is included for those corrections.
+These predictions use an earlier holdout. Fourteen inputs have since changed. The reported scores still reflect the original predictions.
 
 From the repository root after installation:
 

@@ -9,8 +9,6 @@
       "input_columns": 83,
       "output_columns": 86,
       "input": "data/processed_data/processed_positive.csv",
-      "input_sha256": "7cdf900394746c0d1346a93e239aa44470baf25b0d075bc4e3946338407f2162",
-      "sha256": "76a53b037158a5221932b793ca843eaa82a0e01807f06a303b69fe03c31ea0f8",
       "retained_cells_and_order_equal": true,
       "raw_column_renames": {
         "vessel_type": "vessel_type_raw",
@@ -24,8 +22,6 @@
       "input_columns": 76,
       "output_columns": 79,
       "input": "data/processed_data/processed_negative.csv",
-      "input_sha256": "e8013eceaacceb8e9856c2678164f94ffd05bc1ea25404a2b6f7c75d6948adab",
-      "sha256": "5cdaab1a3315a1337f7e249c5b22dfde619eb8f42f3c1b781980fb99bac2eadb",
       "retained_cells_and_order_equal": true,
       "raw_column_renames": {
         "vessel_type": "vessel_type_raw",
@@ -68,7 +64,7 @@
       "Sonication reported",
       "Shaking, vortexing, rotation and mixing"
     ],
-    "agitation_grouping": "Stirring and sonication retain preparatory/static distinctions; shaking, vortexing, rotation and mixing share a separate group. Reported-only classes do not assume a reaction stage; detailed methods and timing are returned by the normalizers.",
+    "agitation_grouping": "Stirring and sonication distinguish preparation from static synthesis. Other mixing methods share one category.",
     "agitation_label_map": {
       "Static / no stirring": "No stirring",
       "Stirred during preparation": "Stirred before main synthesis",
@@ -107,12 +103,6 @@
     "detailed_classes_returned_by_normalizers": true,
     "not_reported_caveat": "Includes unspecified vessel types, pooled rare vessel types, and descriptions that do not uniquely specify synthesis agitation."
   },
-  "normalization_code_sha256": {
-    "process_details.py": "01edc53a90ecebff2849dbeee866e28e0fad0b27e47c8e65ee008a447eb6ffb2",
-    "process_vessels.py": "a22aa3311564d620e93779b6cbd4d2d7dcd7ce66a0567dd74e25ce260da64f24",
-    "process_stirring.py": "55a170e4b883476928f0edac19f0f436cd51036a1c1b851c8db0d841c01a3c3f",
-    "agitation_source_reviews.py": "92a963b822c1650c042ac6f6db143790d1bb2ff4deda4d0666ae083eb07ff190"
-  },
   "raw_mappings": 4739,
   "review_required_mappings": 223,
   "rare_mappings_frequency_le5": 3218,
@@ -128,5 +118,5 @@
   "source_values_preserved": true,
   "negative_provenance": "Negative process annotations can be inherited from the parent recipe.",
   "source_values_scope": "Every retained source cell matches the current processed input, using vessel_type_raw and stirring_raw for the renamed original columns.",
-  "alignment_method": "Reagent names synchronized with the current processed inputs; row order and existing normalized process values preserved."
+  "alignment_method": "Reagent names match the current tables. Row order and process values are unchanged."
 }

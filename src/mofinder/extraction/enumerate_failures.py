@@ -84,7 +84,6 @@ def read_success_syn(doi: str, idx_1based: int, success_dir: str = "mof_json_sto
             return json.loads(synp.read_text(encoding="utf-8"))
         except Exception:
             pass
-    # Fallback
     art = base / "article_extraction.json"
     if art.exists():
         try:
@@ -212,7 +211,7 @@ def keep_first_half(seq):
             seq = list(seq)
         except Exception:
             return []
-    k = (len(seq) + 1) // 2  # ceil
+    k = (len(seq) + 1) // 2
     return seq[:k]
 
 
@@ -265,17 +264,15 @@ def enumerate_failures(
         if c not in df.columns:
             raise ValueError(f"Missing column in failplan CSV: {c}")
 
-    # YES-only gate
     if YES_ONLY:
         df = df[df["article_trial_or_failure"].fillna("").str.strip().str.lower() == "yes"].copy()
     
-    # One row per (doi, base_index) this run
+    # Process each paper and base index once.
     df["based_on_success_index"] = pd.to_numeric(df["based_on_success_index"], errors="coerce").astype("Int64")
     df = df.dropna(subset=["based_on_success_index"])
     df["based_on_success_index"] = df["based_on_success_index"].astype(int)
     df_pairs = df.drop_duplicates(subset=["doi","based_on_success_index"]).reset_index(drop=True)
 
-    # Apply the resume policy to existing CSV rows and combination JSON files.
     done_pairs_csv = load_done_pairs_from_csv(out_csv) if SKIP_IF_ENUM_CSV_EXISTS else set()
 
     to_process = []
@@ -314,7 +311,6 @@ def enumerate_failures(
     ensure_dir(Path(enum_json_dir))
     ensure_dir(Path(out_csv).parent)
 
-    # Track counts per DOI
     per_doi_counts: Dict[str,int] = {}
     buffer = []
     total_written = 0
@@ -336,7 +332,6 @@ def enumerate_failures(
         mod_notes  = str(row.get("modification_notes","") or "")
         rationale  = str(row.get("rationale","") or "")
 
-        # Parse option lists
         metal_opts = json_or_empty_list(row.get("metal_1_options"))
         linkr_opts = json_or_empty_list(row.get("linker_1_options"))
         mod_opts   = json_or_empty_list(row.get("modulator_1_options"))
@@ -377,10 +372,8 @@ def enumerate_failures(
             combo_idx += 1
             varied = []
 
-            # Deep copy base synthesis and apply overrides
             syn_mod = copy.deepcopy(syn)
 
-            # Ensure lists exist
             syn_mod.setdefault("metals", [])
             syn_mod.setdefault("linkers", [])
             syn_mod.setdefault("modulators", [])
@@ -389,7 +382,6 @@ def enumerate_failures(
             syn_mod.setdefault("post_processing", {})
             syn_mod.setdefault("structure_properties", {})
 
-            # Metal_1
             if opt_m is not None:
                 varied.append("metal_1")
                 r = {
@@ -404,7 +396,6 @@ def enumerate_failures(
                 else:
                     syn_mod["metals"].append(r)
 
-            # Linker_1
             if opt_l is not None:
                 varied.append("linker_1")
                 r = {
@@ -419,7 +410,6 @@ def enumerate_failures(
                 else:
                     syn_mod["linkers"].append(r)
 
-            # Modulator_1
             if opt_md is not None:
                 varied.append("modulator_1")
                 r = {
@@ -434,7 +424,6 @@ def enumerate_failures(
                 else:
                     syn_mod["modulators"].append(r)
 
-            # Solvent_main
             if opt_s is not None:
                 varied.append("solvent_main")
                 main_s = None
@@ -454,19 +443,16 @@ def enumerate_failures(
                 else:
                     syn_mod["solvents"].append(sobj)
 
-            # Temperature
             if opt_t is not None:
                 varied.append("temperature_c")
                 syn_mod["conditions"]["temperature_c"] = opt_t
                 syn_mod["conditions"]["temperature_c_text"] = f"{opt_t} °C"
 
-            # Time
             if opt_h is not None:
                 varied.append("time_h")
                 syn_mod["conditions"]["time_h"] = opt_h
                 syn_mod["conditions"]["time_text"] = f"{opt_h} h"
 
-            # Save each combination with its parent index and varied fields.
             enum_payload = {
                 "based_on_success_index": int(base_idx),
                 "varied_classes": varied,
@@ -476,7 +462,6 @@ def enumerate_failures(
             }
             enum_json_path = write_enum_json(doi, base_idx, combo_idx, enum_payload, enum_json_dir)
 
-            # ------------ Flatten to CSV row ------------
             def rg_tuple(r: Optional[Dict[str, Any]]):
                 if not r:
                     return ("", "", "", "", "")
@@ -523,7 +508,6 @@ def enumerate_failures(
             sp = syn_mod.get("structure_properties", {}) or {}
 
             row_out = {
-                # Source files and paper-level notes.
                 "doi": doi,
                 "main_pdf": main_pdf,
                 "si_pdf": si_pdf,
@@ -535,11 +519,9 @@ def enumerate_failures(
                 "modification_notes": mod_notes,
                 "rationale": rationale,
 
-                # Tracking
                 "based_on_success_index": base_idx,
                 "varied_classes": ";".join(varied),
 
-                # Reagents and solvents
                 "metal_1": m1[0], "metal_1_abbr": m1[1], "metal_1_amount_text": m1[2], "metal_1_amount_value": m1[3], "metal_1_amount_unit": m1[4],
                 "metal_2": m2[0], "metal_2_abbr": m2[1], "metal_2_amount_text": m2[2], "metal_2_amount_value": m2[3], "metal_2_amount_unit": m2[4],
                 "metal_3": m3[0], "metal_3_abbr": m3[1], "metal_3_amount_text": m3[2], "metal_3_amount_value": m3[3], "metal_3_amount_unit": m3[4],
@@ -554,16 +536,14 @@ def enumerate_failures(
                 "solvent_main": sm[0], "solvent_main_abbr": sm[1], "solvent_main_amount_text": sm[2], "solvent_main_ml": sm[3],
                 "solvent_secondary": ss[0], "solvent_secondary_abbr": ss[1], "solvent_secondary_amount_text": ss[2], "solvent_secondary_ml": ss[3],
 
-                # Conditions
                 "temperature_c": t_c, "temperature_c_text": temperature_c_text,
                 "time_h": t_h, "time_text": time_text,
                 "vessel_type": vessel_type, "stirring": stirring,
 
-                # Post-processing
                 "washing_solvent": washing_solvent, "washing_cycles": washing_cycles,
                 "activation_text": activation_text, "activation_temp_c": activation_temp_c, "activation_time_h": activation_time_h,
 
-                # Carry-through structure props from success (optional)
+                # Optional properties inherited from the parent.
                 "crystal_morphology": syn_mod.get("crystal_morphology","") or "",
                 "yield_percent": syn_mod.get("yield_percent","") if syn_mod.get("yield_percent") is not None else "",
                 "crystal_size": syn_mod.get("crystal_size","") or "",
@@ -596,7 +576,6 @@ def enumerate_failures(
         total_written += written
         print(f"[FINAL FLUSH] wrote {written} rows to {display_path(out_csv)}. Total: {total_written}")
 
-    # Print per-paper counts
     print("\nPer-DOI enumerated failures:")
     for d, n in sorted(per_doi_counts.items(), key=lambda x: x[0]):
         print(f"  {d}: {n}")

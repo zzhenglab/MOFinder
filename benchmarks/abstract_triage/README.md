@@ -1,6 +1,6 @@
 # Abstract triage reference
 
-`ground_truth.xlsx` contains one sheet, `Ground truth`, with human reference annotations for 478 unique DOIs across 13 columns. Its source and SHA-256 hash are recorded in [`data/manifest.json`](../../data/manifest.json).
+`ground_truth.xlsx` contains one sheet, `Ground truth`, with human reference annotations for 478 unique DOIs across 13 columns. See the [data inventory](../../data/manifest.json) for field names and label counts.
 
 | Reference property | Count |
 | --- | ---: |

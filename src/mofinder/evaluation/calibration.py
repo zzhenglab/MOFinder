@@ -83,13 +83,7 @@ class PredictionData:
 
 def load_predictions(path, *, probability_columns: Sequence[str] | None = None,
                      label_column: str = "y") -> PredictionData:
-    """Read the shared-cohort wide CSV, or explicitly named model columns.
-
-    Default wide input requires record_id, input_sha256, doi, y, and all three
-    DEFAULT_COLUMNS. Existing holdout exports are supported by selecting prob_P
-    and gold_label; example_index and canonicalized user_text provide identity.
-    Duplicate IDs or condition hashes and incomplete model rows are rejected.
-    """
+    """Load a shared prediction table or selected model columns and reject duplicate or incomplete inputs."""
     wide = probability_columns is None
     columns = tuple(DEFAULT_COLUMNS if wide else probability_columns)
     if not columns or len(set(columns)) != len(columns):

@@ -1,10 +1,4 @@
-"""Normalization of extracted agitation descriptions.
-
-The extraction's ``stirring`` field includes sonication, rotation and premixing.
-It does not establish that an unqualified ``stirred`` reaction was stirred
-continuously or throughout heating.  Categories therefore retain stage
-uncertainty, and explicit static growth takes precedence over premixing.
-"""
+"""Classify agitation while preserving uncertainty about reaction stages."""
 from __future__ import annotations
 
 import csv
@@ -17,7 +11,6 @@ from .agitation_source_reviews import SOURCE_REVIEWS
 
 
 STIRRING_PARSER_VERSION = "process-agitation-v6"
-# Detailed methods remain available in the audit after stage-based consolidation.
 _METHODS = ("Stirred", "Sonicated", "Shaken", "Rotated", "Vortexed",
             "Homogenized", "Mixed", "Agitated")
 _STAGES = (" before static synthesis", " during preparation", " during synthesis",
@@ -106,16 +99,7 @@ def method_name(text: str, rotation_first: bool = False) -> str:
 
 
 def normalize_stirring(value: object, doi: str = "") -> dict[str, str]:
-    """Return a bounded class plus the matched rule and any review reason.
-
-    The final model classes distinguish stirring, sonication, and shaking or
-    mixing methods. Preparatory and explicitly static stages remain separate.
-    Detailed methods and timing remain in the audit; unavailable or unresolved
-    method descriptions use ``Not reported``.
-    ``detailed_value`` and ``consolidation_rule`` explain every recoding. Nonempty off-schema or contradictory text retains a review
-    reason. The full input should be retained by callers as ``stirring_raw``.
-    Numerical speeds, times, and intensity adjectives do not establish a stage.
-    """
+    """Return the agitation category, matching rule, and any review reason."""
     text = normalize_stirring_text(value)
     normalized_doi = re.sub(r"^(?:https?://)?(?:dx\.)?doi\.org/|^doi\s*:\s*", "", str(doi).strip().casefold())
     review = next((item for item in SOURCE_REVIEWS
@@ -160,8 +144,7 @@ def normalize_stirring(value: object, doi: str = "") -> dict[str, str]:
         return result("Unclear / ambiguous", "negated_static",
                       "Negated static wording does not identify the agitation method or stage.")
 
-    # Remove a negative phrase before detecting positive evidence of stirring.
-    # Post-cooling agitation cannot be used as evidence of synthesis premixing.
+    # Exclude negated and post-cooling actions.
     positive_text = _NO_STIR.sub("", text)
     positive_text = re.sub(r"\bstirr\w*\s+after cooling\b", "", positive_text)
     stirred = bool(_STIR.search(positive_text))
@@ -187,8 +170,7 @@ def normalize_stirring(value: object, doi: str = "") -> dict[str, str]:
     if method:
         if _REACTION_STIR.search(text):
             return result(f"{method} during synthesis", "explicit_reaction_stage_agitation")
-        # Preparation wording associated only with a separate prestir cannot
-        # establish that the rotation also occurred during preparation.
+        # A separate prestir does not establish when rotation occurred.
         if _PREP.search(text) and not (rotated and stirred):
             return result(f"{method} during preparation", "explicit_preparation_agitation")
         return result(f"{method}; stage not reported", "method_without_reaction_stage_evidence")

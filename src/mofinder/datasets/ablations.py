@@ -1,11 +1,4 @@
-"""Reproduce the two fixed-split negative-data ablations from processed CSVs.
-
-Run from a MOFinder checkout with
-``python -m mofinder.datasets.ablations --output NEW_OUTPUT_DIRECTORY``.
-The existing dataset preparation code regenerates and verifies the standard
-split first. Only training negatives change; the holdout is copied unchanged.
-"""
-
+"""Reproduce the negative-data ablations using the original study inputs."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +20,6 @@ from .artificial_control import (generate, generate_count_matched, inputs,
 
 RANDOM_DROP_SEEDS = (101, 202, 303, 404, 505)
 ARTIFICIAL_SEED = 101
-# These references make accidental cohort/split changes fail before publication.
 REFERENCE_HASHES = {
     "data/processed_data/processed_positive.csv": "c348398050f74de5bb275546890dc26d95bbc6f49175f856ac8f6d654757c7c5",
     "data/processed_data/processed_negative.csv": "9e0db15503a21eed93c34af0de05a932df4a6fa8c9f4b7e42d32d279ad774ce7",
@@ -169,7 +161,6 @@ def build(repo, output):
         raise FileExistsError(f"Choose a new output directory; refusing to overwrite {output}")
     _check_references(repo)
     output.parent.mkdir(parents=True, exist_ok=True)
-    # Temporary outputs are isolated; expose the final directory only on success.
     with tempfile.TemporaryDirectory(prefix=".mofinder-ablations-", dir=output.parent) as temporary:
         work = Path(temporary).resolve()
         if work.parent != output.parent:
@@ -243,7 +234,7 @@ def build(repo, output):
         _save_json(metadata / "manifest.json", manifest)
         _check_references(repo)
         staged.rename(output)
-    print("Verified all eight training files and both unchanged holdouts against the study hashes.", flush=True)
+    print("Verified all eight training files and both holdouts against the study files.", flush=True)
     return manifest
 
 

@@ -1,10 +1,4 @@
-"""Exact eight-field nearest-positive analysis for fixed-split ablations.
-
-Distances describe observed inputs, not a negative record's construction history.
-Only training positives select training negatives for removal. Holdout strata are
-also defined relative to those fixed training positives, without changing holdout.
-"""
-
+"""Measure eight-field distances to training positives for fixed-split ablations."""
 from __future__ import annotations
 
 import json

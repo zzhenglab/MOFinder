@@ -14,16 +14,12 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         # Empty selections still produce a valid, header-only table.
         return tuple(zip(*values)) if len(values) else ([], [])
 
-    # Initial filtering and normalization of extraction records
-    # Reports record counts and optional numeric distributions.
-
     import pandas as pd
     import numpy as np
     import re
     from collections import Counter
     from pathlib import Path
 
-    # ---------- helpers ----------
     def is_filled(x):
         if x is None:
             return False
@@ -63,10 +59,9 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         inside = m.group(1).strip()
         if keep_when and s.endswith(f" {keep_when}"):
             return s, False
-        # If inside looks like a formula, prefer the inside (e.g., '... (Ti(iPrO)4)' -> 'Ti(iPrO)4')
+        # Prefer a formula inside parentheses.
         if re.fullmatch(r"[A-Za-z0-9·\[\]\(\)]+", inside):
             return inside, True
-        # Otherwise remove the whole trailing parenthetical
         new_s = re.sub(r"\s\([^)]*\)\s*$", "", s)
         return new_s, new_s != s
 
@@ -100,17 +95,14 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     def coerce_numeric(series):
         return pd.to_numeric(series, errors="coerce")
 
-    # ---------- read ----------
-
     if not in_path.exists():
         raise FileNotFoundError("mof_extraction.csv not found")
 
-    # load as strings to avoid unintended type casting
     df = pd.read_csv(in_path, dtype=str, encoding="utf-8")
     print_header(f"Loaded {in_path.name}")
     print(f"Total rows: {len(df)}")
 
-    # ---------- 1) main_pdf / si_pdf presence stats ----------
+    # Document availability
     for col in ["main_pdf", "si_pdf"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -131,11 +123,9 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     print(f"Only si not main: {int(only_si.sum())}")
     print(f"Neither: {int(neither.sum())}")
 
-    # drop neither
     df = df[~neither].copy()
     print(f"After dropping rows with neither main_pdf nor si_pdf, rows left: {len(df)}")
 
-    # ---------- 2) article_trial_or_failure filtering ----------
     col_atof = "article_trial_or_failure"
     if col_atof not in df.columns:
         df[col_atof] = np.nan
@@ -148,7 +138,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     df = df[keep_atof].copy()
     print(f"Rows left: {len(df)}")
 
-    # ---------- 3) drop required empties ----------
     required_cols = ["metal_1", "linker_1", "solvent_main", "solvent_main_abbr"]
     for c in required_cols:
         if c not in df.columns:
@@ -160,8 +149,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     df = df[mask_required].copy()
     print(f"Rows left: {len(df)}")
 
-    # ---------- 4) light cleaning ----------
-    # 4a) crystal_code
     if "crystal_code" not in df.columns:
         df["crystal_code"] = np.nan
     before = df["crystal_code"].fillna("")
@@ -170,7 +157,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     print_header("crystal_code cleaned")
     print(f"crystal_code changed: {count_changes(before, df['crystal_code'])}")
 
-    # 4b) linker columns: remove trailing parenthetical
     for lk in ["linker_1", "linker_2", "linker_3"]:
         if lk in df.columns:
             before = df[lk].fillna("")
@@ -178,7 +164,7 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
             df[lk] = pd.Series(df[lk]).astype(str).str.strip()
             print(f"{lk} trailing parens removed: {count_changes(before, df[lk])}")
 
-    # 4b.1) Merge linker synonyms after removing trailing parenthetical labels.
+    # Linker aliases
 
     print_header("Linker deep clean: synonym merge")
 
@@ -186,73 +172,59 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         if not is_filled(s):
             return ""
         s = str(s)
-        # unify primes and hyphens, collapse spaces
         s = s.replace("′", "'").replace("’", "'").replace("‘", "'")
         s = s.replace("–", "-").replace("—", "-").replace("−", "-")
         s = re.sub(r"\s+", " ", s).strip().lower()
-        # tighten punctuation spacing
         s = re.sub(r"\s*-\s*", "-", s)
         s = re.sub(r"\s*'\s*", "'", s)
         s = re.sub(r"\(\s*", "(", s)
         s = re.sub(r"\s*\)", ")", s)
         return s
 
-    # Canonical names on the right; keys are normalized lowercase forms on the left
     linker_map = {
-        # terephthalic acid group
         "terephthalic acid": "terephthalic acid",
         "benzene-1,4-dicarboxylic acid": "terephthalic acid",
         "1,4-benzenedicarboxylic acid": "terephthalic acid",
         "p-phthalic acid": "terephthalic acid",
         "bdc": "terephthalic acid",
 
-        # 2-aminoterephthalic acid
         "2-aminoterephthalic acid": "2-aminoterephthalic acid",
         "2-amino-1,4-benzenedicarboxylic acid": "2-aminoterephthalic acid",
         "nh2-bdc": "2-aminoterephthalic acid",
 
-        # Tris(4-carboxyphenyl)benzene
         "h3btb": "1,3,5-Tris(4-carboxyphenyl)benzene",
 
-        # trimesic acid group
         "1,3,5-benzenetricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
         "benzene-1,3,5-tricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
         "trimesic acid": "benzene-1,3,5-tricarboxylic acid",
         "btc": "benzene-1,3,5-tricarboxylic acid",
 
-        # isophthalic acid group
         "isophthalic acid": "isophthalic acid",
         "benzene-1,3-dicarboxylic acid": "isophthalic acid",
         "1,3-benzenedicarboxylic acid": "isophthalic acid",
 
-        # naphthalenedicarboxylic acids
         "1,4-naphthalenedicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
         "naphthalene-1,4-dicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
         "2,6-naphthalenedicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
         "naphthalene-2,6-dicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
 
-        # heteroaromatic dicarboxylic acids
         "2,5-pyridinedicarboxylic acid": "2,5-pyridinedicarboxylic acid",
         "pyridine-2,5-dicarboxylic acid": "2,5-pyridinedicarboxylic acid",
         "2,5-thiophenedicarboxylic acid": "2,5-thiophenedicarboxylic acid",
         "thiophene-2,5-dicarboxylic acid": "2,5-thiophenedicarboxylic acid",
 
-        # tetrafluoroterephthalic
         "tetrafluoroterephthalic acid": "tetrafluoroterephthalic acid",
         "2,3,5,6-tetrafluoro-1,4-benzenedicarboxylic acid": "tetrafluoroterephthalic acid",
 
-        # biphenyl-4,4'-dicarboxylic acid
         "biphenyl-4,4'-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "biphenyl-4,4′-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "4,4'-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "4,4′-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "bpdc": "biphenyl-4,4'-dicarboxylic acid",
 
-        # 4,4'-bipyridine
         "4,4'-bipyridine": "4,4'-bipyridine",
         "4,4′-bipyridine": "4,4'-bipyridine",
 
-        # Additional named linkers
         "4,4'-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
         "4,4′-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
         "4,4'-sulfonyldibenzoic acid": "4,4'-sulfonyldibenzoic acid",
@@ -278,7 +250,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         if not is_filled(val):
             return val
         s = str(val).strip()
-        # drop trailing "(H2L1)" style tags if present
         s, _ = remove_linker_trailing_parens(s) 
 
         
@@ -287,7 +258,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         if key in linker_map:
             return linker_map[key]
 
-        # programmatic merges for common patterns
         if re.search(r"\bbenzene[-\s]?1,4[-\s]?dicarboxylic acid\b", key) or re.search(r"\b1,4[-\s]?benzenedicarboxylic acid\b", key):
             return "terephthalic acid"
         if re.search(r"\bbenzene[-\s]?1,3,5[-\s]?tricarboxylic acid\b", key) or "1,3,5-benzenetricarboxylic acid" in key:
@@ -309,7 +279,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
 
         return re.sub(r"\s+", " ", s).strip()
 
-    # apply to linker columns
     for lk in ["linker_1", "linker_2", "linker_3"]:
         if lk in df.columns:
             before = df[lk].fillna("")
@@ -317,7 +286,7 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
             print(f"{lk}: synonym merge changes: {count_changes(before, df[lk])}")
         
         
-    # 4c) temperature handling
+    # Reaction conditions
     for col in ["temperature_c", "temperature_c_text"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -340,7 +309,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     df = df[~still_empty_temp].copy()
     print(f"Rows left after temperature filters: {len(df)}")
 
-    # Fill unresolved reaction times while retaining reported numeric hours.
     for col in ["time_h", "time_text"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -348,20 +316,17 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     df["time_h"] = [normalize_time_hours(value, text) for value, text in zip(df["time_h"], df["time_text"])]
     print(f"time_h filled from duration text: {count_changes(before, df['time_h'].fillna(''))}")
 
-    # 4d) metals: replace ' × ' with '·' and strip trailing parens except ' (anhydrous)'
     metal_cols = ["metal_1", "metal_2", "metal_3"]
     for mc in metal_cols:
         if mc not in df.columns:
             df[mc] = np.nan
 
-    # normalize middle dot
     for mc in metal_cols:
         before = df[mc].fillna("")
         df[mc], _flags = _split_pairs(df[mc].apply(normalize_x_to_middle_dot))
         df[mc] = pd.Series(df[mc])
         print(f"{mc}: replaced ' × ' with '·' in {count_changes(before, df[mc].fillna(''))} rows")
 
-    # strip trailing parentheses with rule
     for mc in metal_cols:
         before = df[mc].fillna("")
         new_vals = []
@@ -379,35 +344,27 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     
     
 
-    # 4e) metal standardization dictionary (to canonical like FeCl3·6H2O)
+    # Precursor aliases
     metal_map = {
-        # Chlorides and oxychlorides
         "zrcl4": "ZrCl4",
         "zirconium tetrachloride": "ZrCl4",
         "zrocl2·8h2o": "ZrOCl2·8H2O",
         "zrocl2.8h2o": "ZrOCl2·8H2O",
-        # Aluminum
         "alcl3·6h2o": "AlCl3·6H2O",
         "alcl3.6h2o": "AlCl3·6H2O",
         "aluminium nitrate nonahydrate": "Al(NO3)3·9H2O",
-        # Iron
         "fecl3·6h2o": "FeCl3·6H2O",
         "iron(iii) chloride hexahydrate": "FeCl3·6H2O",
         "iron powder": "Fe",
-        # Zinc
         "zinc nitrate hexahydrate": "Zn(NO3)2·6H2O",
-        # Copper
         "cu(no3)2·h2o": "Cu(NO3)2·H2O",
         "cu(no3)2×h2o": "Cu(NO3)2·H2O",
         "copper(ii) nitrate dihydrate (2.5-hydrate)": "Cu(NO3)2·2.5H2O",
-        # Indium
         "indium(iii) nitrate tetrahydrate-hemihydrate": "In(NO3)3·4.5H2O",
-        # Rare earth hydroxides
         "gadolinium(iii) hydroxide": "Gd(OH)3",
         "dysprosium(iii) hydroxide": "Dy(OH)3",
         "holmium(iii) hydroxide": "Ho(OH)3",
         "erbium(iii) hydroxide": "Er(OH)3",
-        # Titanium
         "tio(acac)2": "TiO(acac)2",
         "ti(i-propoxide)4": "Ti(iPrO)4",
         "ti(ipro)4": "Ti(iPrO)4",
@@ -423,7 +380,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         key = s_norm.lower()
         if key in metal_map:
             return metal_map[key]
-        # hydrate punctuation variant
         key2 = key.replace("·", ".")
         if key2 in metal_map:
             return metal_map[key2]
@@ -434,32 +390,27 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
         df[mc] = df[mc].apply(canon_metal).astype(str).str.strip()
         print(f"{mc}: standardized entries changed: {count_changes(before, df[mc])}")
 
-    # final normalization of any stray ×
     for mc in metal_cols:
         before = df[mc].fillna("")
         df[mc] = df[mc].str.replace(r"\s*×\s*", "·", regex=True)
         print(f"{mc}: final '×' to '·' normalization count: {count_changes(before, df[mc].fillna(''))}")
 
     
-        # ---------- pore_diameter_A cleanup ----------
     if "pore_diameter_A" in df.columns:
         pore_vals = pd.to_numeric(df["pore_diameter_A"], errors="coerce")
         mean_val = pore_vals.dropna().mean()
         if not np.isnan(mean_val):
             df.loc[pore_vals > 2 * mean_val, "pore_diameter_A"] = ""
     
-    # ---------- topology_code cleaning ----------
     if "topology_code" not in df.columns:
         df["topology_code"] = np.nan
 
     topo = df["topology_code"].fillna("").astype(str).str.strip()
 
 
-    # Identify which entries are either exactly three letters or three letters + '-' + one letter
     valid_topology_pattern = r"^[A-Za-z]{3}(-[A-Za-z])?$"
     invalid_mask = ~topo.str.match(valid_topology_pattern)
 
-    # Count and show representative invalid entries
     invalid_examples = topo[invalid_mask].replace("", np.nan).dropna().unique()
     print_header("topology_code cleanup")
     print(f"Total rows checked: {len(df)}")
@@ -471,12 +422,11 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     else:
         print("No invalid topology_code values found.")
 
-    # Set invalid ones to empty string
     df.loc[invalid_mask, "topology_code"] = ""    
 
     
     
-    # ---------- 5) Summary tables ----------
+    # Summary statistics
     print_header("Summary after initial curation and filtering")
 
     if "doi" not in df.columns:
@@ -519,7 +469,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     print_uniques_and_top(df, ["time_h"], "Unique time_h")
     print_uniques_and_top(df, ["topology_code"], "Unique topology_code")
 
-    # Numeric distributions
     def histogram_and_count(df, col, title):
         print_header(f"{title} distribution")
         series = df[col] if col in df.columns else pd.Series(dtype=str)
@@ -543,10 +492,8 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     _ = histogram_and_count(df, "tga_decomposition_temp_c", "TGA decomposition temp (°C)")
 
 
-    # ---------- Topology report ----------
     print_header("Topology report")
 
-    # Normalize: strip, drop empty, lower for case-insensitive counting
     topo_norm = (
         df["topology_code"]
         .astype(str)
@@ -561,7 +508,6 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     print("Top 10 topology codes:")
     print(topo_counts.head(10).to_string())
 
-    # Stability counts
     def stability_counts(col):
         if col not in df.columns:
             print(f"{col}: column not found")
@@ -584,13 +530,8 @@ def clean_positive(input_path, output_path, *, plot_dir=None):
     stability_counts("air_stable")
     stability_counts("water_stable")
 
-    # ---------- write ----------
-
-
-    # Replace NaN with empty string before saving
     df = df.fillna("")
 
-    # Use UTF-8 with BOM to preserve all special symbols like "·"
     df.to_csv(out_path, index=False, encoding="utf-8-sig")
 
     print_header(f"Wrote processed CSV to {out_path.name}")
@@ -609,9 +550,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         # Empty selections still produce a valid, header-only table.
         return tuple(zip(*values)) if len(values) else ([], [])
 
-    # Initial filtering and normalization of extraction records
-    # Reports record counts and optional numeric distributions.
-
     import pandas as pd
     import numpy as np
     import re
@@ -623,7 +561,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
 
 
 
-    # ---------- helpers ----------
     def is_filled(x):
         if x is None:
             return False
@@ -663,10 +600,9 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         inside = m.group(1).strip()
         if keep_when and s.endswith(f" {keep_when}"):
             return s, False
-        # If inside looks like a formula, prefer the inside (e.g., '... (Ti(iPrO)4)' -> 'Ti(iPrO)4')
+        # Prefer a formula inside parentheses.
         if re.fullmatch(r"[A-Za-z0-9·\[\]\(\)]+", inside):
             return inside, True
-        # Otherwise remove the whole trailing parenthetical
         new_s = re.sub(r"\s\([^)]*\)\s*$", "", s)
         return new_s, new_s != s
 
@@ -700,25 +636,20 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     def coerce_numeric(series):
         return pd.to_numeric(series, errors="coerce")
 
-    # Small guard to keep index contiguous after each filter.
     def _reset(df, why):
         """Reset index after a filter to prevent alignment bugs between columns."""
         df = df.reset_index(drop=True)
-        # Verify that each filtered frame has a contiguous index.
         assert df.index.equals(pd.RangeIndex(len(df))), f"Index is not contiguous after: {why}"
         return df
-
-    # ---------- read ----------
 
     if not in_path.exists():
         raise FileNotFoundError(f"{in_path.name} not found")
 
-    # load as strings to avoid unintended type casting
     df = pd.read_csv(in_path, dtype=str, encoding="utf-8")
     print_header(f"Loaded {in_path.name}")
     print(f"Total rows: {len(df)}")
 
-    # ---------- 1) main_pdf / si_pdf presence stats ----------
+    # Document availability
     for col in ["main_pdf", "si_pdf"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -739,11 +670,9 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print(f"Only si not main: {int(only_si.sum())}")
     print(f"Neither: {int(neither.sum())}")
 
-    # drop neither
     df = df[~neither].copy()
-    df = _reset(df, "drop rows with neither main_pdf nor si_pdf")  # Retain a contiguous row index.
+    df = _reset(df, "drop rows with neither main_pdf nor si_pdf")
 
-    # ---------- 2) article_trial_or_failure filtering ----------
     col_atof = "article_trial_or_failure"
     if col_atof not in df.columns:
         df[col_atof] = np.nan
@@ -754,10 +683,9 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print(f"Rows total before filter: {len(df)}")
     print(f"Dropping rows where '{col_atof}' is neither yes nor no: {int((~keep_atof).sum())}")
     df = df[keep_atof].copy()
-    df = _reset(df, "article_trial_or_failure yes/no only")  # Retain a contiguous row index.
+    df = _reset(df, "article_trial_or_failure yes/no only")
     print(f"Rows left: {len(df)}")
 
-    # ---------- 3) drop required empties ----------
     required_cols = ["metal_1", "linker_1", "solvent_main", "solvent_main_abbr"]
     for c in required_cols:
         if c not in df.columns:
@@ -767,21 +695,17 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print_header("Drop rows with required empties")
     print(f"Dropping rows where any of {required_cols} is empty: {int((~mask_required).sum())}")
     df = df[mask_required].copy()
-    df = _reset(df, "required columns nonempty")  # Retain a contiguous row index.
+    df = _reset(df, "required columns nonempty")
     print(f"Rows left: {len(df)}")
 
-    # ---------- 4) light cleaning ----------
-    # 4a) crystal_code
     if "crystal_code" not in df.columns:
         df["crystal_code"] = np.nan
     before = df["crystal_code"].fillna("")
-    # Apply function, then assign with the current index to keep alignment stable
     new_vals, _flags = _split_pairs(df["crystal_code"].apply(extract_digits_after_ccdc))
     df["crystal_code"] = pd.Series(new_vals, index=df.index).astype(str).str.strip()
     print_header("crystal_code cleaned")
     print(f"crystal_code changed: {count_changes(before, df['crystal_code'])}")
 
-    # 4b) linker columns: remove trailing parenthetical
     for lk in ["linker_1", "linker_2", "linker_3"]:
         if lk in df.columns:
             before = df[lk].fillna("")
@@ -789,80 +713,66 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
             df[lk] = pd.Series(vals, index=df.index).astype(str).str.strip()
             print(f"{lk} trailing parens removed: {count_changes(before, df[lk])}")
 
-    # 4b.1) Merge linker synonyms after removing trailing parenthetical labels.
+    # Linker aliases
     print_header("Linker deep clean: synonym merge")
 
     def _norm_linker_key(s: str) -> str:
         if not is_filled(s):
             return ""
         s = str(s)
-        # unify primes and hyphens, collapse spaces
         s = s.replace("′", "'").replace("’", "'").replace("‘", "'")
         s = s.replace("–", "-").replace("—", "-").replace("−", "-")
         s = re.sub(r"\s+", " ", s).strip().lower()
-        # tighten punctuation spacing
         s = re.sub(r"\s*-\s*", "-", s)
         s = re.sub(r"\s*'\s*", "'", s)
         s = re.sub(r"\(\s*", "(", s)
         s = re.sub(r"\s*\)", ")", s)
         return s
 
-    # Canonical names on the right; keys are normalized lowercase forms on the left
     linker_map = {
-        # terephthalic acid group
         "terephthalic acid": "terephthalic acid",
         "benzene-1,4-dicarboxylic acid": "terephthalic acid",
         "1,4-benzenedicarboxylic acid": "terephthalic acid",
         "p-phthalic acid": "terephthalic acid",
         "bdc": "terephthalic acid",
 
-        # 2-aminoterephthalic acid
         "2-aminoterephthalic acid": "2-aminoterephthalic acid",
         "2-amino-1,4-benzenedicarboxylic acid": "2-aminoterephthalic acid",
         "nh2-bdc": "2-aminoterephthalic acid",
 
-        # Tris(4-carboxyphenyl)benzene
         "h3btb": "1,3,5-Tris(4-carboxyphenyl)benzene",
 
-        # trimesic acid group
         "1,3,5-benzenetricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
         "benzene-1,3,5-tricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
         "trimesic acid": "benzene-1,3,5-tricarboxylic acid",
         "btc": "benzene-1,3,5-tricarboxylic acid",
 
-        # isophthalic acid group
         "isophthalic acid": "isophthalic acid",
         "benzene-1,3-dicarboxylic acid": "isophthalic acid",
         "1,3-benzenedicarboxylic acid": "isophthalic acid",
 
-        # naphthalenedicarboxylic acids
         "1,4-naphthalenedicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
         "naphthalene-1,4-dicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
         "2,6-naphthalenedicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
         "naphthalene-2,6-dicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
 
-        # heteroaromatic dicarboxylic acids
         "2,5-pyridinedicarboxylic acid": "2,5-pyridinedicarboxylic acid",
         "pyridine-2,5-dicarboxylic acid": "2,5-pyridinedicarboxylic acid",
         "2,5-thiophenedicarboxylic acid": "2,5-thiophenedicarboxylic acid",
         "thiophene-2,5-dicarboxylic acid": "2,5-thiophenedicarboxylic acid",
 
-        # tetrafluoroterephthalic
         "tetrafluoroterephthalic acid": "tetrafluoroterephthalic acid",
         "2,3,5,6-tetrafluoro-1,4-benzenedicarboxylic acid": "tetrafluoroterephthalic acid",
 
-        # biphenyl-4,4'-dicarboxylic acid
         "biphenyl-4,4'-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "biphenyl-4,4′-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "4,4'-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "4,4′-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
         "bpdc": "biphenyl-4,4'-dicarboxylic acid",
 
-        # 4,4'-bipyridine
         "4,4'-bipyridine": "4,4'-bipyridine",
         "4,4′-bipyridine": "4,4'-bipyridine",
 
-        # Additional named linkers
         "4,4'-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
         "4,4′-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
         "4,4'-sulfonyldibenzoic acid": "4,4'-sulfonyldibenzoic acid",
@@ -888,14 +798,12 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         if not is_filled(val):
             return val
         s = str(val).strip()
-        # drop trailing "(H2L1)" style tags if present
         s, _ = remove_linker_trailing_parens(s)
         key = _norm_linker_key(s)
 
         if key in linker_map:
             return linker_map[key]
 
-        # programmatic merges for common patterns
         if re.search(r"\bbenzene[-\s]?1,4[-\s]?dicarboxylic acid\b", key) or re.search(r"\b1,4[-\s]?benzenedicarboxylic acid\b", key):
             return "terephthalic acid"
         if re.search(r"\bbenzene[-\s]?1,3,5[-\s]?tricarboxylic acid\b", key) or "1,3,5-benzenetricarboxylic acid" in key:
@@ -917,14 +825,13 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
 
         return re.sub(r"\s+", " ", s).strip()
 
-    # apply to linker columns
     for lk in ["linker_1", "linker_2", "linker_3"]:
         if lk in df.columns:
             before = df[lk].fillna("")
             df[lk] = df[lk].apply(canon_linker).astype(str).str.strip()
             print(f"{lk}: synonym merge changes: {count_changes(before, df[lk])}")
 
-    # 4c) temperature handling
+    # Reaction conditions
     for col in ["temperature_c", "temperature_c_text"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -935,7 +842,7 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     )
     df.loc[needs_25, "temperature_c"] = "25"
 
-    # Exclude slow evaporation and slow diffusion, while retaining slow cooling.
+    # Slow cooling is eligible in this branch.
 
     drop_temp_text = txt.str.contains(r"\bmicrowave\b", case=False, na=False) | \
                      txt.str.contains(r"\bevaporation\b", case=False, na=False) | \
@@ -944,15 +851,14 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print_header("temperature_c cleaning")
     print(f"Rows to drop due to temperature_c_text containing microwave or (slow) evaporation or slow diffusion: {int(drop_temp_text.sum())}")
     df = df[~drop_temp_text].copy()
-    df = _reset(df, "temperature text screen")  # Retain a contiguous row index.
+    df = _reset(df, "temperature text screen")
 
     still_empty_temp = ~filled_series(df["temperature_c"])
     print(f"Dropping rows with empty temperature_c after filling: {int(still_empty_temp.sum())}")
     df = df[~still_empty_temp].copy()
-    df = _reset(df, "drop rows with empty temperature_c")  # Retain a contiguous row index.
+    df = _reset(df, "drop rows with empty temperature_c")
     print(f"Rows left after temperature filters: {len(df)}")
 
-    # Fill unresolved reaction times while retaining reported numeric hours.
     for col in ["time_h", "time_text"]:
         if col not in df.columns:
             df[col] = np.nan
@@ -960,13 +866,11 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     df["time_h"] = [normalize_time_hours(value, text) for value, text in zip(df["time_h"], df["time_text"])]
     print(f"time_h filled from duration text: {count_changes(before, df['time_h'].fillna(''))}")
 
-    # 4d) metals: replace ' × ' with '·' and strip trailing parens except ' (anhydrous)'
     metal_cols = ["metal_1", "metal_2", "metal_3"]
     for mc in metal_cols:
         if mc not in df.columns:
             df[mc] = np.nan
 
-    # normalize middle dot
     for mc in metal_cols:
         before = df[mc].fillna("").astype(str)
         after_list = [normalize_x_to_middle_dot(v)[0] for v in df[mc]]
@@ -974,7 +878,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         df[mc] = after_series
         print(f"{mc}: replaced ' × ' with '·' in {count_changes(before, after_series.fillna(''))} rows")
 
-    # strip trailing parentheses with rule
     for mc in metal_cols:
         before = df[mc].fillna("").astype(str)
         new_vals = []
@@ -984,35 +887,27 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         df[mc] = pd.Series(new_vals, index=df.index).astype(str).str.strip()
         print(f"{mc}: trailing parentheses handled in {count_changes(before, df[mc].fillna(''))} rows")
 
-    # 4e) metal standardization dictionary (to canonical like FeCl3·6H2O)
+    # Precursor aliases
     metal_map = {
-        # Chlorides and oxychlorides
         "zrcl4": "ZrCl4",
         "zirconium tetrachloride": "ZrCl4",
         "zrocl2·8h2o": "ZrOCl2·8H2O",
         "zrocl2.8h2o": "ZrOCl2·8H2O",
-        # Aluminum
         "alcl3·6h2o": "AlCl3·6H2O",
         "alcl3.6h2o": "AlCl3·6H2O",
         "aluminium nitrate nonahydrate": "Al(NO3)3·9H2O",
-        # Iron
         "fecl3·6h2o": "FeCl3·6H2O",
         "iron(iii) chloride hexahydrate": "FeCl3·6H2O",
         "iron powder": "Fe",
-        # Zinc
         "zinc nitrate hexahydrate": "Zn(NO3)2·6H2O",
-        # Copper
         "cu(no3)2·h2o": "Cu(NO3)2·H2O",
         "cu(no3)2×h2o": "Cu(NO3)2·H2O",
         "copper(ii) nitrate dihydrate (2.5-hydrate)": "Cu(NO3)2·2.5H2O",
-        # Indium
         "indium(iii) nitrate tetrahydrate-hemihydrate": "In(NO3)3·4.5H2O",
-        # Rare earth hydroxides
         "gadolinium(iii) hydroxide": "Gd(OH)3",
         "dysprosium(iii) hydroxide": "Dy(OH)3",
         "holmium(iii) hydroxide": "Ho(OH)3",
         "erbium(iii) hydroxide": "Er(OH)3",
-        # Titanium
         "tio(acac)2": "TiO(acac)2",
         "ti(i-propoxide)4": "Ti(iPrO)4",
         "ti(ipro)4": "Ti(iPrO)4",
@@ -1028,7 +923,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         key = s_norm.lower()
         if key in metal_map:
             return metal_map[key]
-        # hydrate punctuation variant
         key2 = key.replace("·", ".")
         if key2 in metal_map:
             return metal_map[key2]
@@ -1039,17 +933,14 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
         df[mc] = df[mc].apply(canon_metal).astype(str).str.strip()
         print(f"{mc}: standardized entries changed: {count_changes(before, df[mc])}")
 
-    # final normalization of any stray ×
     for mc in metal_cols:
         before = df[mc].fillna("").astype(str)
         df[mc] = df[mc].str.replace(r"\s*×\s*", "·", regex=True)
         print(f"{mc}: final '×' to '·' normalization count: {count_changes(before, df[mc].fillna(''))}")
 
-    # ---------- pore_diameter_A cleanup ----------
-    # Use a percentile cutoff to retain potentially valid large pores.
+    # The negative branch allows larger pores.
     if "pore_diameter_A" in df.columns:
         pore_vals = pd.to_numeric(df["pore_diameter_A"], errors="coerce")
-        # Use 99th percentile as an outlier guard. Fall back to 2x mean if quantile is NaN.
         q99 = pore_vals.dropna().quantile(0.99) if pore_vals.notna().any() else np.nan
         if np.isfinite(q99):
             df.loc[pore_vals > q99, "pore_diameter_A"] = ""
@@ -1058,17 +949,14 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
             if not np.isnan(mean_val):
                 df.loc[pore_vals > 2 * mean_val, "pore_diameter_A"] = ""
 
-    # ---------- topology_code cleaning ----------
     if "topology_code" not in df.columns:
         df["topology_code"] = np.nan
 
     topo = df["topology_code"].fillna("").astype(str).str.strip()
 
-    # Identify which entries are either exactly three letters or three letters + '-' + one letter
     valid_topology_pattern = r"^[A-Za-z]{3}(-[A-Za-z])?$"
     invalid_mask = ~topo.str.match(valid_topology_pattern)
 
-    # Count and show representative invalid entries
     invalid_examples = topo[invalid_mask].replace("", np.nan).dropna().unique()
     print_header("topology_code cleanup")
     print(f"Total rows checked: {len(df)}")
@@ -1080,10 +968,9 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     else:
         print("No invalid topology_code values found.")
 
-    # Set invalid ones to empty string
     df.loc[invalid_mask, "topology_code"] = ""
 
-    # ---------- 5) Summary tables ----------
+    # Summary statistics
     print_header("Summary after initial curation and filtering")
 
     if "doi" not in df.columns:
@@ -1122,7 +1009,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print_uniques_and_top(df, ["time_h"], "Unique time_h")
     print_uniques_and_top(df, ["topology_code"], "Unique topology_code")
 
-    # Numeric distributions
     def histogram_and_count(df, col, title):
         print_header(f"{title} distribution")
         series = df[col] if col in df.columns else pd.Series(dtype=str)
@@ -1145,10 +1031,8 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     _ = histogram_and_count(df, "BET_surface_area_m2g", "BET surface area (m²/g)")
     _ = histogram_and_count(df, "tga_decomposition_temp_c", "TGA decomposition temp (°C)")
 
-    # ---------- Topology report ----------
     print_header("Topology report")
 
-    # Normalize: strip, drop empty, lower for case-insensitive counting
     topo_norm = (
         df["topology_code"]
         .astype(str)
@@ -1163,7 +1047,6 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     print("Top 10 topology codes:")
     print(topo_counts.head(10).to_string())
 
-    # Stability counts
     def stability_counts(col):
         if col not in df.columns:
             print(f"{col}: column not found")
@@ -1186,11 +1069,8 @@ def clean_negative(input_path, output_path, *, plot_dir=None):
     stability_counts("air_stable")
     stability_counts("water_stable")
 
-    # ---------- write ----------
-    # Replace NaN with empty string before saving
     df = df.fillna("")
 
-    # Use UTF-8 with BOM to preserve all special symbols like "·"
     df.to_csv(out_path, index=False, encoding="utf-8-sig")
 
     print_header(f"Wrote processed CSV to {out_path.name}")

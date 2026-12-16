@@ -5,19 +5,16 @@ from mofinder.display import display_path
 def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     from pathlib import Path
     Path(report_dir).mkdir(parents=True, exist_ok=True)
-    # Summaries, time/temperature distributions, and metal-linker coverage
     import pandas as pd
     import numpy as np
     import re
     from pathlib import Path
     from collections import Counter
 
-    # ---------------- config ----------------
-    TOP_N_METALS   = top_n_metals   # e.g., 20
-    TOP_N_LINKERS  = top_n_linkers   # e.g., 50
-    PAIRS_CSV_BASENAME = str(Path(report_dir) / "metal_linker_pairs_report")  # output stem
+    TOP_N_METALS   = top_n_metals
+    TOP_N_LINKERS  = top_n_linkers
+    PAIRS_CSV_BASENAME = str(Path(report_dir) / "metal_linker_pairs_report")
 
-    # ---------------- helpers ----------------
     def print_header(msg: str):
         print("\n" + "=" * 80)
         print(msg)
@@ -94,7 +91,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
         cats = pd.cut(values, bins=bins, labels=labels, include_lowest=True, right=True)
         return cats.value_counts().reindex(labels, fill_value=0)
 
-    # metal element extraction from a precursor string or formula
     METAL_NAME_TO_SYM = {
         "lithium":"Li","sodium":"Na","potassium":"K","rubidium":"Rb","cesium":"Cs",
         "beryllium":"Be","magnesium":"Mg","calcium":"Ca","strontium":"Sr","barium":"Ba",
@@ -136,13 +132,11 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
                 return METAL_NAME_TO_SYM[name]
         return None
 
-    # ---------------- load ----------------
     csv_path = Path(input_path)
     df = pd.read_csv(csv_path, dtype=str, encoding="utf-8-sig", low_memory=False)
     print_header(f"Dataset used: {csv_path.name}")
     print(f"Rows: {len(df)}")
 
-    # ensure needed columns exist
     for c in [
         "metal_1","metal_2","metal_3",
         "linker_1","linker_2","linker_3",
@@ -155,14 +149,12 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
         if c not in df.columns:
             df[c] = ""
 
-    # ---------------- core rankings and counts ----------------
-    # metal precursors
+    # Record summaries
     metal_precursors = flattened_series(df, ["metal_1","metal_2","metal_3"])
     print_header("Metal precursors - ranking")
     print(f"Unique metal precursors: {metal_precursors.nunique()}")
     value_counts_table(metal_precursors, top=50)
 
-    # metals (elements)
     metals_all = []
     for c in ["metal_1","metal_2","metal_3"]:
         metals_all.extend(df[c].astype(str).map(first_metal_symbol_from_formula).dropna().tolist())
@@ -173,7 +165,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     vc_met = metals_series.value_counts()
     print(vc_met.to_string())
 
-    # linkers
     linkers_all = flattened_series(df, ["linker_1","linker_2","linker_3"])
     print_header("Organic linkers - ranking")
     print(f"Unique organic linkers: {linkers_all.nunique()}")
@@ -185,7 +176,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Unique modulators including empty: {mods_all.replace({'': '(empty)'}).nunique()}")
     value_counts_table(mods_all, top=50, include_empty=True)
 
-    # Collect nonempty solvent names and abbreviations.
     solv_parts = []
     for col in ["solvent_main_abbr","solvent_secondary_abbr","solvent_main","solvent_secondary"]:
         if col in df.columns:
@@ -196,14 +186,12 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Unique solvents: {solvents_all.nunique()}")
     value_counts_table(solvents_all, top=50)
 
-    # M:L ratio
     ratio_series = df["M_L_ratio"].astype(str).str.strip()
     ratio_series = ratio_series[ratio_series != ""]
     print_header("M:L ratio - ranking")
     print(f"Unique M:L ratios: {ratio_series.nunique()}")
     value_counts_table(ratio_series, top=30)
 
-    # concentration (mM, one decimal in the pipeline)
     conc_col = "metel_concnertation" if "metel_concnertation" in df.columns else None
     conc_series = df[conc_col].astype(str).str.strip() if conc_col else pd.Series([], dtype=str)
     conc_series = conc_series[conc_series != ""]
@@ -211,7 +199,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Unique concentrations: {conc_series.nunique()}")
     value_counts_table(conc_series, top=30)
 
-    # time_h analysis
     print_header("time_h analysis")
     time_vals = parse_num_series(df["time_h"])
     print(f"Unit: h")
@@ -226,7 +213,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print("\nTop 20 raw time_h entries:")
     value_counts_table(df["time_h"], top=20, include_empty=False)
 
-    # temperature_c analysis
     print_header("temperature_c analysis")
     temp_vals = parse_num_series(df["temperature_c"])
     print(f"Unit: C")
@@ -241,7 +227,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print("\nTop 20 raw temperature_c entries:")
     value_counts_table(df["temperature_c"], top=20, include_empty=False)
 
-    # units present by column name
     time_units = set()
     temp_units = set()
     for col in df.columns:
@@ -257,7 +242,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Temperature units present: {sorted(temp_units) if temp_units else ['c'] if 'temperature_c' in df.columns else []} "
           f"(count: {len(temp_units) if temp_units else (1 if 'temperature_c' in df.columns else 0)})")
 
-    # connectivity classification
     conn_col = "metal_cluster_connectivity_classified" if df["metal_cluster_connectivity_classified"].astype(str).str.strip().any() else "metal_cluster_connectivity"
     conn_series = df[conn_col].astype(str).str.strip()
     conn_series = conn_series[conn_series != ""]
@@ -265,14 +249,12 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     print(f"Unique labels: {conn_series.nunique()}")
     value_counts_table(conn_series, top=40)
 
-    # topology codes
     topo_series = df["topology_code"].astype(str).str.strip()
     topo_series = topo_series[topo_series != ""]
     print_header("Topology codes - ranking")
     print(f"Unique topology codes: {topo_series.str.lower().nunique()}")
     value_counts_table(topo_series.str.lower(), top=40)
 
-    # TGA decomposition temperature
     tga_series = df["tga_decomposition_temp_c"].astype(str).str.strip()
     tga_series = tga_series[tga_series != ""]
     tga_num = pd.to_numeric(tga_series, errors="coerce").dropna()
@@ -282,7 +264,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     if len(tga_num) > 0:
         print(f"Min: {tga_num.min():.1f}  Max: {tga_num.max():.1f}  Mean: {tga_num.mean():.1f}")
 
-    # stability
     def stability_block(col):
         s = df[col].astype(str).str.strip().str.lower()
         s = s.replace({"": "(empty)"})
@@ -293,7 +274,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     stability_block("water_stable")
     stability_block("air_stable")
 
-    # application
     app_series = df["application"].astype(str).str.strip()
     app_nonempty = app_series[app_series != ""]
     print_header("Application - ranking")
@@ -307,17 +287,15 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
         print("\nTag-level top 30:")
         print(pd.Series(tags).value_counts().head(30).to_string())
 
-    # ---------------- Metal × Linker coverage and CSV ----------------
+    # Metal and linker coverage
     print_header("Metal × Linker coverage gap")
 
-    # marginals
     all_metals_sorted  = metals_series.value_counts().index.tolist()
     all_linkers_sorted = linkers_all.value_counts().index.tolist()
 
     all_metals = sorted(set(all_metals_sorted))
     all_linkers = sorted(set(all_linkers_sorted))
 
-    # observed pairs and DOI aggregation
     pair_to_dois = {}
     observed_pairs = set()
     for _, row in df.iterrows():
@@ -340,7 +318,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
                 if is_filled(doi):
                     pair_to_dois.setdefault((m, lk), set()).add(doi)
 
-    # all-pairs universe for gap printout
     all_pairs_universe = {(m, lk) for m in all_metals for lk in all_linkers}
     missing_pairs_universe = sorted(all_pairs_universe - observed_pairs)
 
@@ -354,7 +331,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
         print("\nFirst 50 missing pairs in full universe:")
         print(miss_df.head(50).to_string(index=False))
 
-    # pair CSV with optional top limits
     metal_pop  = metals_series.value_counts()
     linker_pop = linkers_all.value_counts()
 
@@ -393,7 +369,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
             inplace=True
         )
 
-        # save
         if TOP_N_METALS is None and TOP_N_LINKERS is None:
             out_name = f"{PAIRS_CSV_BASENAME}_all.csv"
         else:
@@ -416,7 +391,6 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
         print(f"Missing pairs: {missing_in_grid}")
         print(f"\nWrote pair report CSV: {display_path(out_name)}")
 
-        # optional missing list CSV
         missing_pairs_df = pair_df.loc[~pair_df["_observed"], ["metal","linker"]]
         if not missing_pairs_df.empty:
             miss_name = out_name.replace(".csv", "_missing.csv")
@@ -425,7 +399,7 @@ def summarize(input_path, report_dir, *, top_n_metals=None, top_n_linkers=None):
     else:
         print_header("Pair table could not be built: no metals or no linkers detected")
 
-    # ---------------- Precursors used for each metal ----------------
+    # Precursors by metal
     print_header("Precursors used for each metal")
     precursors_by_metal = {}
     for col in ["metal_1","metal_2","metal_3"]:

@@ -62,7 +62,7 @@ field-macro metrics average defined metrics equally across the 14 field
 types, and paper-macro metrics average defined publication metrics equally. Intervals use
 2,000 whole-paper bootstrap resamples and seed 42; `--bootstraps 0` skips them.
 Each run saves `summary.json`, field and paper metrics, record and field
-labels, matching diagnostics, reference snapshots and file hashes. Field
+labels, matching diagnostics, and reference snapshots. Field
 labels retain the individual slots for inspection.
 
 ## Extraction from local documents
@@ -113,4 +113,4 @@ Payload files are replaced after complete writes. When a DOI is rerun with fewer
 
 The [data mining demo (API required)](../Demo/03_api_data_mining/README.md) provides an interactive example. The sample PDFs illustrate file matching and local text extraction; their illustrative outcomes are not evidence of experimentally observed syntheses or failures.
 
-Offline tests compare all 83 flattened fields against the original active extraction function on synthetic records, verify schema and prompt hashes, inspect mocked request payloads, and exercise retries, resume, duplicate handling and JSON recovery. They do not validate live model responses.
+Offline tests check all 83 fields, prompts, the response schema, and recovery from failed or interrupted requests.

@@ -26,23 +26,11 @@ For an interactive walkthrough with saved outputs, install `python -m pip instal
 | [expected/mof_extraction_6.csv](expected/mof_extraction_6.csv) | Regenerated processed positive output, containing 146 records |
 | [config.json](config.json) | Input paths and output directory |
 
-Each run writes intermediate CSVs, data previews, and `demo_summary.json` to `outputs/`. A numbered `run_history/` folder saves the output snapshot, settings, hashes, and verification results.
+The script writes CSVs, previews, and a summary to `outputs/`. Each run also has a snapshot in `run_history/`.
 
 ## Verify and inspect a saved run
 
-The notebook's **Verify against expected output** section and the command-line `--check` option compare CSV contents and row counts with `expected/`. Example outputs and verification results are available in [recorded runs](recorded_runs/README.md).
-
-## Input provenance
-
-The `has_main_document` and `has_supporting_document` flags provide document availability for filtering; the script does not read PDFs.
-
-The bundled input records 72 hours for the first record's `48–72 h` duration, following the parser's upper-range rule.
-
-Frequency and outlier filters are computed on the demonstration records, so use `expected/` to verify this run. The reference records were processed with the full dataset.
-
-## Duration parsing
-
-The demonstration calls the same duration parser as data curation of positive and negative records. Existing numeric `time_h` values are retained. Missing or nonnumeric values can be filled from ranges and qualitative duration text; the original `time_text` is preserved. See [the curation guide](../../docs/curation.md) for the conversion rules.
+Use `--check` or the notebook’s **Verify against expected output** section to compare results with `expected/`. The full-corpus reference can differ because some filters depend on the sample. See the [recorded runs](recorded_runs/README.md) for examples.
 
 ## Continue to dataset preparation
 

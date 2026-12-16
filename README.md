@@ -10,14 +10,14 @@ MOFinder extracts MOF synthesis information from the literature, reconstructs ev
 
 ## Quick start
 
-The workflow runs through Python commands. Python 3.10 or newer is required. Clone the repository and initialize its related applications:
+MOFinder requires Python 3.10 or newer. Clone the repository with its related applications.
 
 ```bash
 git clone --recurse-submodules https://github.com/zzhenglab/MOFinder.git
 cd MOFinder
 ```
 
-Start with the two offline demonstrations:
+Run the two offline demonstrations from the repository root.
 
 ```bash
 python -m pip install -e ".[curation,datasets]"
@@ -79,7 +79,7 @@ Reusable Python modules are in [`src/mofinder/`](src/mofinder/). The [source cod
 
 ## Data and reproducibility
 
-Paper counts use normalized unique DOIs. The starting literature corpus contains 13,770 papers; abstract triage retained 7,435 and excluded 6,335. The [retrieval inventories](data/processed_data/literature_retrieval/README.md) list the retained papers. Bibliography and inventory CSVs preserve duplicate source rows, so their row counts differ from paper counts.
+Abstract triage retained 7,435 of 13,770 papers. The [retrieval inventories](data/processed_data/literature_retrieval/README.md) list the retained papers by DOI.
 
 | File | Contents | Records |
 | --- | --- | ---: |
@@ -87,8 +87,6 @@ Paper counts use normalized unique DOIs. The starting literature corpus contains
 | [`data/processed_data/processed_negative.csv`](data/processed_data/processed_negative.csv) | Reconstructed negative records after curation, before dataset filtering | 14,081 |
 | [`data/processed_data_json/train.jsonl`](data/processed_data_json/train.jsonl) | Training set: 11,968 P and 11,560 N | 23,528 |
 | [`data/processed_data_json/holdout.jsonl`](data/processed_data_json/holdout.jsonl) | Holdout set: 1,320 P and 1,275 N | 2,595 |
-
-
 
 <p align="center">
   <img src="data/chat_completion.png" alt="Chat completion example with reaction-condition input and P output" width="750">
@@ -99,16 +97,14 @@ Training and holdout records use chat-format JSONL. Each record contains a syste
 
 ### Reproduce the JSONL datasets
 
-The default [dataset configuration](configs/dataset_preparation.json) reads `processed_positive.csv`, `processed_negative.csv`, and `publication_years.csv` from `data/processed_data/`. Regenerate their final JSONL and split records locally with:
+Run the [default configuration](configs/dataset_preparation.json) on the bundled [processed tables](data/processed_data/README.md).
 
 ```bash
 python -m mofinder.datasets.prepare validate --config configs/dataset_preparation.json
 python -m mofinder.datasets.prepare prepare --config configs/dataset_preparation.json
 ```
 
-This writes to `results/datasets/conditions/`. To prepare a dataset after running curation, use [dataset_preparation_from_curation.json](configs/dataset_preparation_from_curation.json), which writes to `results/datasets/curated_conditions/`.
-
-Input hashes and transformations are recorded in [data/manifest.json](data/manifest.json). Generated run outputs are saved under `results/`, which is excluded from Git.
+The command saves a new split in `results/datasets/conditions/`. For the released split, use the [training and holdout files](data/processed_data_json/README.md). See [dataset preparation](docs/datasets.md) for other inputs and settings.
 
 ## Related applications
 

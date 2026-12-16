@@ -94,7 +94,6 @@ def parse_formula_counts(formula: str):
     total = {}
     for p in parts:
         # A leading coefficient applies to the complete dot-separated fragment.
-        # For example, 6H2O contributes H12O6, not H12O.
         coefficient, position = _read_num(p, 0)
         if coefficient is None:
             coefficient, position = 1.0, 0

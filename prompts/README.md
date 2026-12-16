@@ -1,6 +1,6 @@
 # Prompts
 
-`abstract_triage.txt` contains the abstract-screening prompt. Each run records the prompt and its SHA-256 digest.
+`abstract_triage.txt` contains the abstract-screening prompt.
 
 ## Document mining and classification
 

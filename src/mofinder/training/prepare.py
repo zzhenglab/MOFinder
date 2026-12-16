@@ -83,7 +83,7 @@ def validate_dataset(path, feature_profile="baseline8", expected_prompt=None):
 
 def prepare_bundle(train, holdout, questions, class_map, config, output, prompt=None,
                    feature_profile="baseline8", manual_process_policy=None):
-    """Copy dataset bytes and record hashes without changing the existing split."""
+    """Package the existing training and holdout split."""
     output = Path(output).resolve()
     if output.exists():
         raise FileExistsError(f"Choose a new output directory: {output}")
@@ -175,7 +175,7 @@ def prepare_bundle(train, holdout, questions, class_map, config, output, prompt=
 
 
 def validate_bundle(bundle):
-    """Check all data files against their recorded hashes and row counts."""
+    """Verify the packaged files and row counts."""
     bundle = Path(bundle).resolve()
     manifest = read_json(bundle / "manifest.json")
     if manifest.get("schema_version") != 2 or "reaction_prediction" not in manifest:

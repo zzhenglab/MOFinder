@@ -1,14 +1,4 @@
-"""Evaluate saved negative-synthesis rows against the reviewed constraint benchmark.
-
-Run ``python -m mofinder.evaluation.negative model_rows.csv --ground-truth reference.xlsx``.
-No model requests are made. Negative-only evaluation is the default. A ground-truth
-window represents a documented failure constraint, sometimes an open-ended family;
-it is not necessarily one fully specified experimental protocol. Consequently row
-precision and window coverage recall have different true-positive denominators.
-The separate fixed-reference panel reports numeric accuracy from covered failure
-windows and retention of associated recorded successful-control profiles.
-"""
-
+"""Evaluate reconstructed negatives offline. Precision counts rows and recall counts reference windows."""
 from __future__ import annotations
 
 import argparse
@@ -47,8 +37,6 @@ import re
 
 import numpy as np
 
-# ---------------- Copied from step 4 clean data.ipynb, cells 5, 7, and 8 ----------------
-
 def remove_linker_trailing_parens(val):
     """For linker names like 'salicylic acid (H2L1)' remove trailing ' (H2L1)'"""
     if not is_filled(val):
@@ -62,11 +50,9 @@ def _norm_linker_key(s: str) -> str:
     if not is_filled(s):
         return ""
     s = str(s)
-    # unify primes and hyphens, collapse spaces
     s = s.replace("′", "'").replace("’", "'").replace("‘", "'")
     s = s.replace("–", "-").replace("—", "-").replace("−", "-")
     s = re.sub(r"\s+", " ", s).strip().lower()
-    # tighten punctuation spacing
     s = re.sub(r"\s*-\s*", "-", s)
     s = re.sub(r"\s*'\s*", "'", s)
     s = re.sub(r"\(\s*", "(", s)
@@ -74,59 +60,49 @@ def _norm_linker_key(s: str) -> str:
     return s
 
 
-# Canonical names on the right; keys are normalized lowercase forms on the left
+# Linker aliases
 linker_map = {
-    # terephthalic acid group
     "terephthalic acid": "terephthalic acid",
     "benzene-1,4-dicarboxylic acid": "terephthalic acid",
     "1,4-benzenedicarboxylic acid": "terephthalic acid",
     "p-phthalic acid": "terephthalic acid",
     "bdc": "terephthalic acid",
 
-    # 2-aminoterephthalic acid
     "2-aminoterephthalic acid": "2-aminoterephthalic acid",
     "2-amino-1,4-benzenedicarboxylic acid": "2-aminoterephthalic acid",
     "nh2-bdc": "2-aminoterephthalic acid",
 
-    # trimesic acid group
     "1,3,5-benzenetricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
     "benzene-1,3,5-tricarboxylic acid": "benzene-1,3,5-tricarboxylic acid",
     "trimesic acid": "benzene-1,3,5-tricarboxylic acid",
     "btc": "benzene-1,3,5-tricarboxylic acid",
 
-    # isophthalic acid group
     "isophthalic acid": "isophthalic acid",
     "benzene-1,3-dicarboxylic acid": "isophthalic acid",
     "1,3-benzenedicarboxylic acid": "isophthalic acid",
 
-    # naphthalenedicarboxylic acids
     "1,4-naphthalenedicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
     "naphthalene-1,4-dicarboxylic acid": "1,4-naphthalenedicarboxylic acid",
     "2,6-naphthalenedicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
     "naphthalene-2,6-dicarboxylic acid": "2,6-naphthalenedicarboxylic acid",
 
-    # heteroaromatic dicarboxylic acids
     "2,5-pyridinedicarboxylic acid": "2,5-pyridinedicarboxylic acid",
     "pyridine-2,5-dicarboxylic acid": "2,5-pyridinedicarboxylic acid",
     "2,5-thiophenedicarboxylic acid": "2,5-thiophenedicarboxylic acid",
     "thiophene-2,5-dicarboxylic acid": "2,5-thiophenedicarboxylic acid",
 
-    # tetrafluoroterephthalic
     "tetrafluoroterephthalic acid": "tetrafluoroterephthalic acid",
     "2,3,5,6-tetrafluoro-1,4-benzenedicarboxylic acid": "tetrafluoroterephthalic acid",
 
-    # biphenyl-4,4'-dicarboxylic acid
     "biphenyl-4,4'-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
     "biphenyl-4,4′-dicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
     "4,4'-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
     "4,4′-biphenyldicarboxylic acid": "biphenyl-4,4'-dicarboxylic acid",
     "bpdc": "biphenyl-4,4'-dicarboxylic acid",
 
-    # 4,4'-bipyridine
     "4,4'-bipyridine": "4,4'-bipyridine",
     "4,4′-bipyridine": "4,4'-bipyridine",
 
-    # Additional named linkers
     "4,4'-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
     "4,4′-oxybis(benzoic acid)": "4,4'-oxybis(benzoic acid)",
     "4,4'-sulfonyldibenzoic acid": "4,4'-sulfonyldibenzoic acid",
@@ -153,7 +129,6 @@ def canon_linker(val):
     if not is_filled(val):
         return val
     s = str(val).strip()
-    # drop trailing "(H2L1)" style tags if present
     s, _ = remove_linker_trailing_parens(s) 
 
         
@@ -162,7 +137,6 @@ def canon_linker(val):
     if key in linker_map:
         return linker_map[key]
 
-    # programmatic merges for common patterns
     if re.search(r"\bbenzene[-\s]?1,4[-\s]?dicarboxylic acid\b", key) or re.search(r"\b1,4[-\s]?benzenedicarboxylic acid\b", key):
         return "terephthalic acid"
     if re.search(r"\bbenzene[-\s]?1,3,5[-\s]?tricarboxylic acid\b", key) or "1,3,5-benzenetricarboxylic acid" in key:
@@ -185,35 +159,27 @@ def canon_linker(val):
     return re.sub(r"\s+", " ", s).strip()
 
 
-# 4e) metal standardization dictionary (to canonical like FeCl3·6H2O)
+# Precursor aliases
 metal_map = {
-    # Chlorides and oxychlorides
     "zrcl4": "ZrCl4",
     "zirconium tetrachloride": "ZrCl4",
     "zrocl2·8h2o": "ZrOCl2·8H2O",
     "zrocl2.8h2o": "ZrOCl2·8H2O",
-    # Aluminum
     "alcl3·6h2o": "AlCl3·6H2O",
     "alcl3.6h2o": "AlCl3·6H2O",
     "aluminium nitrate nonahydrate": "Al(NO3)3·9H2O",
-    # Iron
     "fecl3·6h2o": "FeCl3·6H2O",
     "iron(iii) chloride hexahydrate": "FeCl3·6H2O",
     "iron powder": "Fe",
-    # Zinc
     "zinc nitrate hexahydrate": "Zn(NO3)2·6H2O",
-    # Copper
     "cu(no3)2·h2o": "Cu(NO3)2·H2O",
     "cu(no3)2×h2o": "Cu(NO3)2·H2O",
     "copper(ii) nitrate dihydrate (2.5-hydrate)": "Cu(NO3)2·2.5H2O",
-    # Indium
     "indium(iii) nitrate tetrahydrate-hemihydrate": "In(NO3)3·4.5H2O",
-    # Rare earth hydroxides
     "gadolinium(iii) hydroxide": "Gd(OH)3",
     "dysprosium(iii) hydroxide": "Dy(OH)3",
     "holmium(iii) hydroxide": "Ho(OH)3",
     "erbium(iii) hydroxide": "Er(OH)3",
-    # Titanium
     "tio(acac)2": "TiO(acac)2",
     "ti(i-propoxide)4": "Ti(iPrO)4",
     "ti(ipro)4": "Ti(iPrO)4",
@@ -230,7 +196,6 @@ def canon_metal(val):
     key = s_norm.lower()
     if key in metal_map:
         return metal_map[key]
-    # hydrate punctuation variant
     key2 = key.replace("·", ".")
     if key2 in metal_map:
         return metal_map[key2]
@@ -534,7 +499,6 @@ def pick_first_formula(s):
     return toks[0] if toks else None
 
 
-# manual maps you listed (ensure not non-compliant)
 TEXT_SNAPS = {
     "zirconium acetylacetonate":"Zr(acac)4",
     "zirconium dichloride oxide octahydrate":"ZrOCl2·8H2O",
@@ -542,7 +506,6 @@ TEXT_SNAPS = {
     "zirconium tetrachloride (anhydrous":"ZrCl4",
     "zirconium tetrachloride":"ZrCl4",
     "zirconyl chloride":"ZrOCl2",
-    # NEW synonyms to fix your prints
     "zirconyl chloride octahydrate":"ZrOCl2·8H2O",
     "zirconyl nitrate":"ZrO(NO3)2",
     "zirconyl nitrate hexahydrate":"ZrO(NO3)2·6H2O",
@@ -556,7 +519,6 @@ TEXT_SNAPS = {
     "iron metal":"Fe",
     "nickel acetylacetonate":"Ni(acac)2",
     "nickel dichloride hexahydrate":"NiCl2·6H2O",
-    # Additional metal precursor aliases
     "aluminum":"Al","aluminium":"Al","calcium":"Ca",
     "aluminum isopropoxide":"Al(OiPr)3","aluminium isopropoxide":"Al(OiPr)3",
     "bismuth nitrate(iii) pentahydrate":"Bi(NO3)3·5H2O",
@@ -629,14 +591,13 @@ def normalize_entry(v: str) -> str:
     s = strip_qualifiers(s)
     s = cut_descriptor_tails(s)
 
-    if re.fullmatch(r"\(*[IVXivx]+\)*", s.strip()):  # orphan Roman
+    if re.fullmatch(r"\(*[IVXivx]+\)*", s.strip()):
         return ""
 
     key = s.lower().strip()
     if key in TEXT_SNAPS:
         s = TEXT_SNAPS[key]
 
-    # pure metal name to symbol
     if key in METAL_NAME_TO_SYM and re.fullmatch(r"[A-Za-z]+", key):
         s = METAL_NAME_TO_SYM[key]
 
@@ -661,7 +622,7 @@ def normalize_entry(v: str) -> str:
     if re.fullmatch(r"\(*[IVXivx]+\)*", s): s = ""
     return s
 
-# ---------- NEW: unit conversion to mmol when possible ----------
+# Amount conversions
 ATOM_MASS = {
     "H":1.0079,"B":10.811,"C":12.011,"N":14.0067,"O":15.999,"F":18.998,"Na":22.989,"Mg":24.305,"Al":26.982,"Si":28.085,
     "P":30.974,"S":32.065,"Cl":35.453,"K":39.098,"Ca":40.078,"Sc":44.956,"Ti":47.867,"V":50.942,"Cr":51.996,
@@ -790,7 +751,6 @@ def is_filled(x):
     s = str(x).strip()
     return s != "" and s.lower() not in {"nan", "none"}
 
-# ---------------- manual maps and special cases ----------------
 LINKER_MAP = {
     "1,4-dicarboxybenzene": "terephthalic acid",
     "benzene-1,4-dicarboxylate": "terephthalic acid",
@@ -833,8 +793,6 @@ LINKER_MAP = {
     "4-bpmp": "bis(pyridylmethyl)piperazine"
 }
 
-# ---------------- Matcher interface ----------------
-
 LINKER_MW_FILE = Path(__file__).resolve().parents[3] / "benchmarks/negative_reconstruction/linker_molecular_weights.csv"
 LINKER_MW_DATA = None  # Optional calibration embedded in a single-sheet reference workbook.
 
@@ -865,9 +823,7 @@ def _blank_name(name):
 
 
 def _molar_mass_with_hydrate(formula):
-    """The notebook's molar_mass, with the water of crystallization added back correctly. Its own parse_formula_counts applies the
-    hydrate count to the H atoms only (CoCl2.6H2O -> O counted once: 157.9 g/mol instead of 237.9; 'Zn(NO3)2.6H2O' with a plain dot
-    is mis-parsed entirely), so every mg -> mmol conversion of a hydrated metal salt in the training data comes out high."""
+    """Include all waters of crystallization in the formula mass."""
     f = str(formula).strip()
     m = re.match(r"^(?P<base>.+?)\s*(?:[·•\*]|\.(?=\d*H2O$))\s*(?P<n>\d+(?:\.\d+)?)?\s*H2O$", f)
     if m and m.group("base"):
@@ -935,7 +891,6 @@ def mass_to_mmol(value, unit, name, kind):
         return v / mm if u in ("mg", "milligram", "milligrams") else v * 1000.0 / mm
     return None
 
-# The window matcher calls these four functions as negative_reagent_names.<name>, as in the package.
 negative_reagent_names = SimpleNamespace(clean_metal=clean_metal, clean_linker=clean_linker,
                                          molar_mass_of=molar_mass_of, mass_to_mmol=mass_to_mmol)
 
@@ -945,35 +900,21 @@ import unicodedata
 import numpy as np
 import pandas as pd
 
-# ---------------- Text normalization ----------------
-
 def norm_str(s):
     if s is None or (isinstance(s, float) and pd.isna(s)):
         return None
     s = str(s).strip().lower()
     if s in ("none", "null", "nan", ""):
         return None
-    # Fold typographic prime (′) / double-prime (″) and curly
-    # apostrophe (’), used interchangeably with a plain "'" in chemical
-    # names (e.g. "2,2'-bipyridine" vs "2,2′-bipyridine"), to their plain
-    # ASCII form -- otherwise categorical_distance treats the identical
-    # compound as "different" whenever one side uses the other's convention.
+    # Unify typographic variants of primes.
     s = s.replace("′", "'").replace("″", "''").replace("’", "'")
     s = re.sub(r"\s+", " ", s)
     return s
 
 
-LOOSE_MATCH_MIN_LEN = 8  # shorter string must be at least this long (post-normalization)
-                         # before a substring match counts -- guards against short/generic
-                         # anchors like "acid" or "none" matching almost anything
-
-
+LOOSE_MATCH_MIN_LEN = 8  # Guard against generic substrings.
 def norm_loose(s) -> str:
-    """Punctuation- and Unicode-variant-insensitive normalization for fuzzy
-    categorical matching. Folds prime (u2032) and curly apostrophe (u2019) to a
-    plain apostrophe, then strips everything but letters/digits and lowercases.
-    Deliberately does NOT strip parenthetical content -- "iron(II)" and
-    "iron(III)" normalize to "ironii" and "ironiii", which stay distinct."""
+    """Normalize punctuation and case while retaining oxidation states."""
     if s is None or (isinstance(s, float) and pd.isna(s)):
         return ""
     s = unicodedata.normalize("NFKD", str(s))
@@ -982,11 +923,7 @@ def norm_loose(s) -> str:
 
 
 def _loose_tokens(s):
-    """Split a chemical name into (token, is_bracketed) pairs for whole-token
-    matching. Splits only on whitespace, brackets and ", " (comma+space) --
-    NOT on a bare comma or hyphen, which sit inside real names ("1,3-bis",
-    "4,4'-bipyridine") -- then strips each token down to letters/digits, so
-    prime/apostrophe variants ("2′,5′-" vs "2',5'-") compare equal."""
+    """Tokenize reagent names and flag bracketed text."""
     if s is None or (isinstance(s, float) and pd.isna(s)):
         return []
     s = unicodedata.normalize("NFKD", str(s)).lower()
@@ -1004,16 +941,7 @@ def _loose_tokens(s):
 
 
 def loose_categorical_match(value, categorical) -> bool:
-    """True if the two strings refer to the same thing modulo formatting --
-    the shorter one's tokens appear as a contiguous WHOLE-TOKEN run inside the
-    longer one, e.g. a bracketed formula suffix ("... [Cu(NO3)2.3H2O]"), an
-    appended label (", 6(Cl)"), or a trailing descriptor ("(aqueous, 2 M)").
-    Short strings (under LOOSE_MATCH_MIN_LEN) only match when everything extra
-    on the longer side is bracketed ("water" vs "water (as KOH aq.)"), so a
-    generic "acid" still can't match "acetic acid".
-    Replaces a raw substring test on the punctuation-stripped strings, which let
-    "imidazole" match "1-methylimidazole", and rejected
-    "water" vs "water (as KOH aq.)" outright on length."""
+    """Match whole tokens, allowing only bracketed additions for short names."""
     a, b = _loose_tokens(value), _loose_tokens(categorical)
     if not a or not b:
         return False
@@ -1047,10 +975,6 @@ def same_component(cand_name, parent_name, cand_abbr=None, parent_abbr=None) -> 
     return _bridge_same_name(cand_name, parent_name)
 
 
-# --- names via the cleaning notebook -------------------------------------------------------------
-# Two spellings of one reagent should match the way the pipeline itself would merge them: the notebook's metal/linker
-# normalizers (formula form, synonym maps), plus a shared hyphenated code token ("GU-3") when the names also share a
-# descriptive word, so "clathrochelate linker GU-3" == "iron(II) clathrochelate ligand GU-3 (phenyl-substituted)".
 _CODE_TOKEN = re.compile(r"(?<![A-Za-z0-9])[A-Z]{1,5}-\d+[A-Za-z]{0,2}(?![A-Za-z0-9])")
 
 
@@ -1072,9 +996,7 @@ def _bridge_same_name(a, b) -> bool:
         return bool(wa & wb)
     return False
 
-# ---------------- Numeric tolerance ----------------
-# Distance is measured in standard deviations of each field's own spread across
-# the parent records, log1p-transformed for concentration- and time-like fields.
+# Scale by the reference distribution for each field.
 
 LOG_SCALE_FIELDS = {
     "metal_1_amount_value", "metal_2_amount_value", "metal_3_amount_value",
@@ -1112,20 +1034,15 @@ def numeric_distance(query_val, gt_val, field, scale):
     try:
         qv, gv = float(query_val), float(gt_val)
     except (TypeError, ValueError):
-        # A nominally numeric cell holding text (a copy/paste error) is reported
-        # as a full mismatch rather than crashing the evaluation.
         return 1.0
     if field in LOG_SCALE_FIELDS:
         qv, gv = np.log1p(max(qv, 0)), np.log1p(max(gv, 0))
     elif field in RELATIVE_FIELDS and gv != 0:
-        # relative (%) distance for measurement-limited quantities
         return min(abs(qv - gv) / abs(gv), 1.0)
     d = abs(qv - gv) / scale
     return min(d / 3.0, 1.0)  # clip at 3 std devs, normalize to [0,1]
 
-# ---------------- Amount units ----------------
-# Amount units -> (dimension, factor to the base unit of that dimension: mmol, mg, mL).
-# Mole <-> mass can't be converted without a molar mass, so those stay incomparable.
+# Unit dimensions and conversion factors
 _UNIT_PREFIX = {"": 1.0, "k": 1e3, "m": 1e-3, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "n": 1e-9}
 _UNIT_BASE = {"mol": ("mol", 1e3), "g": ("mass", 1e3), "l": ("vol", 1e3)}
 
@@ -1169,19 +1086,17 @@ def convert_amount_named(value, from_unit, to_unit, cand_name=None, parent_name=
     if kind is None or fu is None or tu is None:
         return None
     try:
-        if fu[0] == "mass" and tu[0] == "mol":            # mass -> mmol (candidate's own reagent) -> target mole unit
+        if fu[0] == "mass" and tu[0] == "mol":
             mmol = negative_reagent_names.mass_to_mmol(float(value) * fu[1], "mg", cand_name, kind)
             return None if mmol is None else mmol / tu[1]
-        if fu[0] == "mol" and tu[0] == "mass":            # mole -> mass, via the parent's reagent
+        if fu[0] == "mol" and tu[0] == "mass":
             mm = negative_reagent_names.molar_mass_of(parent_name, kind)
             return None if not mm else float(value) * fu[1] * mm / tu[1]
     except Exception:
         return None
     return None
 
-# ---------------- Field checks ----------------
-
-AMOUNT_REL_TOL = 0.05  # amounts/volumes within 5% of each other are the same value (rounding in the paper)
+AMOUNT_REL_TOL = 0.05  # Allow for rounding in reported amounts and volumes.
 
 
 def _blank(v):
@@ -1189,19 +1104,7 @@ def _blank(v):
 
 
 def field_differs_from_parent(candidate: dict, parent: dict, field: str, gt_df) -> bool:
-    """True if candidate[field] is a real change from parent[field] (not just
-    missing/noise):
-      - a blank PARENT value is not a conflict (the base recipe simply didn't
-        record it -- e.g. no solvent_secondary on the base while the miner
-        reports the 0.037 mL of water the paper mentions);
-      - amounts are compared in the same unit (µmol vs mmol, mg vs g), and an
-        amount whose unit can't be reconciled with the base's (mg vs mmol) is
-        not treated as a conflict -- there's no molar mass to check it with;
-      - amounts and volumes use a 5% relative tolerance instead of the
-        std-dev-scaled one, which was loose enough to call 0.08 and 0.10 mmol
-        the same;
-      - names match on whole-token loose matching and abbreviations, not only
-        an exact normalized string."""
+    """Check for a supported change from the parent, allowing unit conversions and rounding."""
     cv, pv = candidate.get(field), parent.get(field)
     if _blank(pv):
         return False
@@ -1221,7 +1124,7 @@ def field_differs_from_parent(candidate: dict, parent: dict, field: str, gt_df) 
         return abs(c - p) > AMOUNT_REL_TOL * max(abs(c), abs(p), 1e-12)
     if field in ALL_NUMERIC_FIELDS:
         scale = field_scale(gt_df, field)
-        return numeric_distance(cv, pv, field, scale) > 0.05  # small tolerance for float noise
+        return numeric_distance(cv, pv, field, scale) > 0.05
     return not same_component(cv, pv, candidate.get(field + "_abbr"), parent.get(field + "_abbr"))
 
 
@@ -1243,16 +1146,7 @@ def predicate_satisfied(value, field_row: dict) -> bool:
             return False
         return True
     if ptype == "discrete_set":
-        # discrete_set holds EITHER a numeric list ("1 ||| 3 ||| 5") OR a
-        # categorical list ("acetic acid ||| sodium hydroxide ||| ..."); try
-        # numeric first, fall back to a normalized-string membership check.
-        # Checking type here (before the blanket float() cast below) is a fix --
-        # the old code unconditionally tried float(value) first and silently
-        # rejected every categorical discrete_set as a side effect.
-        # NOT a bare comma: real member names are full of legitimate commas
-        # ("4,4'-bipyridine", "1,10-phenanthroline", "2,2'-bipyridine") --
-        # splitting on those shreds a single correct member into garbage
-        # fragments that can never match anything (a real bug this fixes).
+        # Commas can be part of a reagent name.
         members = [m.strip() for m in str(field_row["predicate_categorical"]).split(" ||| ")]
         try:
             allowed_nums = [float(m) for m in members]
@@ -1274,9 +1168,7 @@ def predicate_satisfied(value, field_row: dict) -> bool:
         return v > field_row["predicate_value_1"]
     if ptype == "lt":
         return v < field_row["predicate_value_1"]
-    return False  # unparsed_freetext -- cannot be automatically checked yet
-
-# ---------------- Window parents ----------------
+    return False
 
 def resolve_bucket_parent(bucket_row, positives_df):
     """The specific positive record THIS bucket declares as its parent (by the
@@ -1287,29 +1179,18 @@ def resolve_bucket_parent(bucket_row, positives_df):
                          (positives_df["success_index"] == int(bucket_row["based_on_success_index"]))]
     return rows.iloc[0].to_dict() if len(rows) == 1 else None
 
-# ---------------- Window fit ----------------
-
-# Only these fields decide whether a candidate is describing the same base
-# synthesis as a bucket's parent: metal/linker/modulator IDENTITY (name only,
-# not amount) plus solvent info, temperature, and time. Explicitly NOT washing
-# (not important for negative data at all) and NOT modulator amounts in this
-# general check (an amount can still be an explicit ANCHOR when a bucket is
-# specifically testing one, e.g. the AcOH-range or bulk-synthesis-scale
-# buckets -- this only scopes the generic "same base synthesis" consistency
-# check for non-anchor fields).
+# Compare base conditions outside the anchored fields.
 CONSISTENCY_CHECK_FIELDS = {
     "metal_1", "metal_2", "metal_3",
     "metal_1_amount_value", "metal_2_amount_value", "metal_3_amount_value",
     "linker_1", "linker_2", "linker_3",
     "linker_1_amount_value", "linker_2_amount_value", "linker_3_amount_value",
-    "modulator_1", "modulator_2",  # name only -- modulator AMOUNT is excluded
+    "modulator_1", "modulator_2",
     "solvent_main", "solvent_secondary", "solvent_main_ml", "solvent_secondary_ml",
     "temperature_c", "time_h",
 }
 
 
-# Multi-slot component systems and the per-slot sub-fields that travel with a
-# slot when it's re-aligned (see align_slots).
 SLOT_SYSTEMS = {
     "metal": ["metal_1", "metal_2", "metal_3"],
     "linker": ["linker_1", "linker_2", "linker_3"],
@@ -1321,22 +1202,14 @@ SOLVENT_SUBFIELDS = ["", "_abbr", "_amount_text", "_ml"]
 
 
 def align_slots(candidate: dict, parent: dict) -> dict:
-    """Re-order the candidate's slots within each component system so a reagent
-    the parent also has sits in the SAME slot the parent keeps it in. Slot
-    numbers are positional bookkeeping, not chemistry: when the miner removes
-    modulator_1 (pyrazole) it moves the remaining dilute HNO3 up from
-    modulator_2 into modulator_1, and the positive miner may file a reagent
-    in a different slot than the base recipe does (Fe salt in metal_1 vs the
-    base's metal_3). Without this, both cases read as "the candidate changed
-    the modulator/metal" and the row was rejected.
-    Reagents the parent doesn't have keep their own slot where it's free."""
+    """Align shared reagents and their amounts with the parent slots."""
     out = dict(candidate)
     for system, slots in SLOT_SYSTEMS.items():
         subs = SOLVENT_SUBFIELDS if system == "solvent" else SLOT_SUBFIELDS
         entries = [{s: candidate.get(slot + s) for s in subs} for slot in slots]
         filled = [i for i, e in enumerate(entries) if not _blank(e[""])]
         target = {}
-        for i in filled:  # pass 1: follow the parent's slot for shared reagents (prefer staying put)
+        for i in filled:
             order = [i] + [j for j in range(len(slots)) if j != i]
             for j in order:
                 if j in target.values():
@@ -1345,7 +1218,7 @@ def align_slots(candidate: dict, parent: dict) -> dict:
                                   entries[i]["_abbr"], parent.get(slots[j] + "_abbr")):
                     target[i] = j
                     break
-        for i in filled:  # pass 2: everything else keeps its slot if free, else the next free one
+        for i in filled:
             if i in target:
                 continue
             free = [j for j in range(len(slots)) if j not in target.values()]
@@ -1373,11 +1246,7 @@ def _all_numeric(members) -> bool:
 
 
 def _effective_anchor_value(candidate: dict, parent: dict, field: str, f):
-    """The value an anchor predicate should see. Numeric fields: a blank value
-    means the miner left that quantity at the base recipe's value, so it
-    inherits the parent's (a blank solvent volume on the pure-water row is not
-    "outside 1.9-5.1 mL"); amounts are converted into the parent's unit first,
-    since the window's thresholds are written in the base recipe's unit."""
+    """Resolve a candidate value in the units expected by the anchor."""
     v = candidate.get(field)
     numeric = f["predicate_type"] in NUMERIC_PREDICATES or (
         f["predicate_type"] == "discrete_set" and _all_numeric(f["predicate_categorical"]))
@@ -1385,8 +1254,7 @@ def _effective_anchor_value(candidate: dict, parent: dict, field: str, f):
         return v
     required_unit = f.get("required_unit")
     if required_unit:
-        # Explicit opt-in policy for newly adjudicated constraints. Cross-dimension
-        # conversion requires a source-documented multiplier in the reference.
+        # Cross-dimension conversion requires a documented factor.
         if _blank(v):
             return None
         unit_field = field.replace("_amount_value", "_amount_unit")
@@ -1406,22 +1274,14 @@ def _effective_anchor_value(candidate: dict, parent: dict, field: str, f):
         return parent.get(field)
     if field.endswith("_amount_value"):
         unit_field = field.replace("_amount_value", "_amount_unit")
-        # plain unit conversion only (mass <-> mole is deliberately NOT bridged here: some windows write mmol thresholds on a gram
-        # base -- cg700979r -- so a mass<->mole conversion would move the value away from the threshold's own unit)
+        # Some thresholds use the reported unit even when the parent uses another dimension.
         converted = convert_amount(v, candidate.get(unit_field), parent.get(unit_field))
-        # No conversion possible (mmol vs g): use the raw value -- some windows'
-        # thresholds are written in the miner's own unit rather than the base
-        # recipe's (cg700979r: mmol thresholds on a gram-unit base).
         return v if converted is None else converted
     return v
 
 
 def anchor_satisfied(candidate: dict, parent: dict, f) -> bool:
-    """predicate_satisfied, plus: a categorical anchor on a reagent-name field
-    also accepts the candidate's abbreviation column (anchor "tpbz" vs miner
-    name "1,3,5-tris(4-pyridyl)benzene" with abbr tpbz), and an exclusion
-    anchor rejects the candidate if EITHER its name or its abbreviation is the
-    excluded reagent."""
+    """Evaluate an anchor against the candidate, including reagent abbreviations."""
     field = f["field_name"]
     numeric = f["predicate_type"] in NUMERIC_PREDICATES or (
         f["predicate_type"] == "discrete_set" and _all_numeric(f["predicate_categorical"]))
@@ -1440,18 +1300,11 @@ def anchor_satisfied(candidate: dict, parent: dict, f) -> bool:
 
 def explain_candidate(candidate: dict, parent: dict, bucket_field_rows: pd.DataFrame,
                       positives_df: pd.DataFrame, bucket_logic: str = "all_required"):
-    """Every reason `candidate` fails this bucket, as (check, field, candidate_value,
-    parent_or_predicate) tuples -- an empty list means it satisfies the bucket.
-    None if the bucket has an unparsed_freetext anchor. candidate_satisfies_bucket
-    is just `not explain_candidate(...)`, so diagnostics and scoring can't drift apart."""
+    """Return failed checks, an empty list for a match, or None for an unparsed anchor."""
     anchors = bucket_field_rows[bucket_field_rows["field_role"] == "anchor"]
     if anchors["predicate_type"].eq("unparsed_freetext").any():
         return None
-    # Slot layout is ambiguous in both directions: some windows are themselves
-    # written in the shifted layout (acsomega.3c09256_B1 anchors the Fe salt in
-    # metal_1 after the base's metal_1 is removed), others assume the base's
-    # layout. A candidate satisfies the bucket if EITHER its own layout or the
-    # parent-aligned layout does; diagnostics report the reading with fewer fails.
+    # A reference may follow either the original or the parent-aligned slot order.
     raw = _explain(candidate, parent, anchors, positives_df, bucket_logic)
     if not raw:
         return raw
@@ -1463,10 +1316,7 @@ def explain_candidate(candidate: dict, parent: dict, bucket_field_rows: pd.DataF
 
 
 def _substitution_exempt_fields(candidate: dict, parent: dict, anchor_names: set) -> set:
-    """Slot-forgiving substitution. When a window anchors ANY slot of a component system (metal / linker /
-    modulator / solvent), a reagent the candidate brings that the parent does not have may sit in ANY slot of that system, and
-    its amount / volume belongs to it, not to the base recipe -- so those slot fields are exempt from the consistency check.
-    Only one new reagent per system is forgiven (a substitution); two or more new reagents in a system are still a second change."""
+    """Exempt a single substitution and its amount within each anchored component group."""
     out = set()
     for system, slots in SLOT_SYSTEMS.items():
         if not any(a in anchor_names or a.startswith(tuple(sl + "_" for sl in slots)) for a in anchor_names):
@@ -1491,10 +1341,7 @@ _SCALE_FIELDS = ["metal_1_amount_value", "metal_2_amount_value", "metal_3_amount
 
 
 def _scale_equivalent_fields(candidate: dict, parent: dict, anchor_names: set) -> set:
-    """Same recipe at a different scale. If every quantity the candidate and the parent both report (metal / linker
-    amounts, solvent volumes; mass <-> mole converted through the cleaning notebook) differs by ONE common factor (>= 1.3x or
-    <= 1/1.3, spread within 15%), the candidate is the parent scaled up/down, not a different condition: those quantities are
-    exempt from the consistency check (amount anchors are unaffected)."""
+    """Identify quantities that differ only by a common recipe scale factor."""
     ratios = {}
     for f in _SCALE_FIELDS:
         c, p = candidate.get(f), parent.get(f)
@@ -1521,13 +1368,7 @@ def _scale_equivalent_fields(candidate: dict, parent: dict, anchor_names: set) -
     return set()
 
 
-# "Extra reasonable variables" switch (the miner should not be penalized for proposing additional
-# reasonable variation -- modulator, temperature, time -- alongside the window's own variable). DEFAULT OFF: with the
-# defaults below the matcher behaves exactly as before. Set from a scoring script, e.g.
-#   negative_window_matching.TOLERATED_EXTRA_FIELDS = {"modulator_1", "modulator_2", "temperature_c", "time_h"}
-#   negative_window_matching.TOLERATED_MAX_EXTRA = None   # any number of tolerated fields may differ, or an int cap
-# A row that differs from the parent in a tolerated field (that is not one of this window's own anchors) is no longer
-# rejected by the consistency check for that field. Composition fields (metals, linkers, solvents, amounts) stay strict.
+# Optional tolerances for additional changes.
 TOLERATED_EXTRA_FIELDS = frozenset()
 TOLERATED_MAX_EXTRA = None
 
@@ -1536,22 +1377,9 @@ def _explain_vs_parent(candidate, parent, anchors, positives_df, bucket_logic):
     anchor_names = set(anchors["field_name"])
     fails = []
     tolerated_diffs = []
-    # Generalized identity-consistency check: a candidate should only satisfy
-    # THIS bucket's parent if everything it reports, other than the fields
-    # this bucket is itself anchored on, is actually consistent with that
-    # parent -- not just the one anchor field. Fields the candidate leaves
-    # blank are not penalized (a partial submission is normal); only fields
-    # it actually populates are checked, using the same tolerance-based
-    # distance already used for anchors (so float noise in amounts doesn't
-    # cause false rejections). Real bug this fixes: two analogous compounds
-    # in one paper (e.g. two POM-MOFs differing only in a reagent amount, or
-    # a Dy- vs Tb-based pair) failing the same way -- a candidate correctly
-    # built for one was satisfying the OTHER's bucket too, since only the
-    # anchor field itself was ever checked before.
+    # Compare populated fields with the reference parent.
     exempt = _substitution_exempt_fields(candidate, parent, anchor_names)
-    # An explicitly adjudicated absolute-dose rule is calibrated to its stated
-    # parent loading. Exempting scaled stable amounts while leaving the dose
-    # threshold unscaled can turn a scaled successful recipe into a false hit.
+    # Absolute dose thresholds depend on the parent scale.
     strict_parent = "strict_parent_consistency" in anchors and anchors["strict_parent_consistency"].any()
     if not strict_parent:
         exempt |= _scale_equivalent_fields(candidate, parent, anchor_names)
@@ -1566,29 +1394,13 @@ def _explain_vs_parent(candidate, parent, anchors, positives_df, bucket_logic):
             fails.append(("consistency", field, val, parent.get(field)))
     if TOLERATED_MAX_EXTRA is not None and len(tolerated_diffs) > TOLERATED_MAX_EXTRA:
         fails.extend(("consistency", f_, v_, parent.get(f_)) for f_, v_ in tolerated_diffs)
-    # For anchor fields, predicate_satisfied is the authoritative test -- it
-    # already encodes exactly what counts as a valid failing value. Do NOT
-    # also require field_differs_from_parent here: that empirical-tolerance
-    # check exists for the generic consistency check above (no predicate to
-    # test against there), but for anchors it actively misfires whenever a
-    # bucket's threshold sits close to the parent's own value -- e.g. a
-    # "time_h > 48" bucket whose parent's own time_h IS 48: a candidate of
-    # 49 genuinely satisfies "> 48" but was being rejected as "not different
-    # enough" from 48 by the noise-tolerance check.
-    # bucket_logic decides how multiple anchors combine. This was previously
-    # ignored entirely -- every anchor was required regardless of the label,
-    # which silently treated every multi-anchor 'single' bucket (any ONE
-    # anchor alone is a complete correct answer, e.g. acs.cgd.9b00759_B1's
-    # metal/modulator/solvent list of independently-sufficient failures) as
-    # if it were 'all_required'.
+    # Anchor predicates take precedence over the general noise tolerance.
     results = [(f, anchor_satisfied(candidate, parent, f)) for _, f in anchors.iterrows()]
     if bucket_logic == "single":
         if not any(ok for _, ok in results):
             fails.append(("anchor(any)", "/".join(anchors["field_name"]),
                           candidate.get(results[0][0]["field_name"]), _predicate_str(results[0][0])))
     elif str(bucket_logic).startswith("at_least_"):
-        # "at_least_K": the row must satisfy at least K of this window's anchors (c8tc04442b_B1: the paper changed
-        # three parameters together, and a row that reproduces any two of them counts). Existing windows never use this value.
         k = int(str(bucket_logic).split("_")[-1])
         if sum(1 for _, ok in results if ok) < k:
             for f, ok in results:
@@ -1613,12 +1425,7 @@ def _positives_of(positives_df, doi):
 
 
 def _explain(candidate, parent, anchors, positives_df, bucket_logic):
-    """Closest-parent rule. The base-recipe consistency check used to demand that the candidate
-    match THIS window's parent on every non-anchor field. Now, if the anchors are satisfied and the ONLY failures are
-    consistency drift, the candidate still fits when this window's parent is the closest success recipe of the paper (fewest
-    consistency differences) or tied for closest. A candidate that is closer to a different recipe still fails, so it cannot slide
-    into a window whose parent is not its real base. Simulation: xhigh 206 -> 213 of 244 exact windows, success-recipe leaks
-    unchanged at 8, reviewer-N leaks 8 -> 11."""
+    """Allow consistency differences for a closest or tied parent unless strict matching applies."""
     fails = _explain_vs_parent(candidate, parent, anchors, positives_df, bucket_logic)
     if "strict_parent_consistency" in anchors and anchors["strict_parent_consistency"].any():
         return fails
@@ -1645,14 +1452,7 @@ def candidate_satisfies_bucket(candidate: dict, parent: dict, bucket_field_rows:
     fails = explain_candidate(candidate, parent, bucket_field_rows, positives_df, bucket_logic)
     return None if fails is None else not fails
 
-# ---------------- Slot matching ----------------
-# A bucket with expected_records=N is expanded into N identical "slots" (any
-# candidate that satisfies the bucket satisfies every slot of it equally) --
-# this turns "N distinct candidates required" into a standard 1-candidate-per-
-# slot matching problem, so a single candidate can never be double-counted
-# across multiple buckets. Solved with Kuhn's algorithm (augmenting-path search
-# over a compatibility graph).
-
+# Each candidate can fill at most one required slot.
 def build_slots(buckets_df: pd.DataFrame, positives_df: pd.DataFrame, bucket_fields_df: pd.DataFrame, doi: str):
     """One 'slot' per expected_records unit of every bucket for this paper.
     Slots from an un-scoreable bucket (broken parent / unparsed_freetext) are
@@ -1680,7 +1480,6 @@ def build_slots(buckets_df: pd.DataFrame, positives_df: pd.DataFrame, bucket_fie
     return slots
 
 
-# Common abbreviations/formulas -> the same key as the full name, for dedup only.
 _SYNONYMS = {
     "hcl": "hydrochloricacid", "concentratedhydrochloricacid": "hydrochloricacid", "conchcl": "hydrochloricacid",
     "acoh": "aceticacid", "ach": "aceticacid", "hac": "aceticacid", "glacialaceticacid": "aceticacid",
@@ -1727,18 +1526,7 @@ def score_paper(candidates: list, doi: str, positives_df: pd.DataFrame,
     scoreable_slots = [s for s in slots if s["scoreable"]]
     unscoreable_slots = [s for s in slots if not s["scoreable"]]
 
-    # Compatibility is computed PER BUCKET (not per slot) first, then
-    # deduplicated by the candidate's actual anchor-field value signature --
-    # two candidates proposing the SAME value (e.g. both "100 uL") represent
-    # the same real-world claim, not two distinct pieces of evidence, so only
-    # one of them may ever fill a slot for that bucket. All slots of the same
-    # bucket then share this identical deduplicated candidate pool.
-    # The signature uses canonical values -- "HCl" and
-    # "hydrochloric acid", or 2.9 umol and 0.0029 mmol, are the same claim --
-    # and includes the base recipe the row was built on: two otherwise
-    # identical rows for DIFFERENT compounds (anie.202421132's compound 1 and
-    # 2, both with Na2WO4 removed) are two separate pieces of evidence, and
-    # collapsing them let only one of the two compounds' windows be filled.
+    # Deduplicate equivalent claims within each bucket and base recipe.
     reps_by_bucket = {}
     for bid in {s["bucket_id"] for s in scoreable_slots}:
         b_slot = next(s for s in scoreable_slots if s["bucket_id"] == bid)
@@ -1755,11 +1543,9 @@ def score_paper(candidates: list, doi: str, positives_df: pd.DataFrame,
             sig = (cand.get("based_on_success_index"),) + tuple(
                 _canonical(_effective_anchor_value(aligned, b_slot["parent"], f, fr)) for f, fr in anchor_fields)
             if all(fr["predicate_type"] == "exclusion" for _, fr in anchor_fields):
-                # An exclusion anchor ("no iron salt") reads the same value (blank) on every row that satisfies it, so all such
-                # rows collapsed to one signature and starved the sibling windows sharing them (ejic.201500431_B5/B6).
-                # What distinguishes the rows is the reagent they substitute, so their identities join the signature.
+                # For exclusions, distinguish rows by the replacement reagent.
                 sig += tuple(_canonical(aligned.get(sl)) for slots in SLOT_SYSTEMS.values() for sl in slots)
-            seen_sigs.setdefault(sig, ci)  # keep only the FIRST candidate per distinct value signature
+            seen_sigs.setdefault(sig, ci)
         reps_by_bucket[bid] = set(seen_sigs.values())
 
     compat = {si: reps_by_bucket[s["bucket_id"]] for si, s in enumerate(scoreable_slots)}
@@ -1781,26 +1567,8 @@ def score_paper(candidates: list, doi: str, positives_df: pd.DataFrame,
                                            "unscoreable_reason": s["reason"]})
     return report, unmatched_candidates
 
-# ---------------- SingleSlot layout ----------------
-# Every SingleSlot window holds exactly one negative record (expected_records = 1), so every row of the
-# SingleSlot sheet is one place a negative row can go. Windows cut from one older multi-record window share
-# a link_group:
-#   - closed group (more_allowed False): N interchangeable windows with the same rules. Each needs its own
-#     distinct fitting row, exactly as the older N-record window did.
-#   - open group (more_allowed True: one side of an OR window, a one-sided threshold, or an 'other X' rule):
-#     the whole group is found when at least one distinct fitting row is found, and every distinct fitting
-#     row counts (group_fits), also past the group's row count.
-# The parent consistency check, the same-value dedup and the matching are score_paper's, unchanged; an open
-# group enters the matching as one slot (its first window). strict=True scores every window as its own slot
-# (no open-group rule).
-#
-# Amount units: the matcher compares an amount it cannot convert (mol vs g) as the raw number. Where a
-# paper's SingleSlot rules hold an amount in grams and miner rows write it in moles, GRAMS_PER_MOL turns the
-# rows' moles into grams first (to_rule_units). Use to_rule_units for any other check of a row against
-# SingleSlot windows (e.g. whether a row fits a window).
-
-# (doi, slot) -> g/mol of the reagent in that slot, for papers whose SingleSlot amount rules are in grams
-GRAMS_PER_MOL = {("10.1021/cg700979r", "metal_1"): 308.48}   # Cd(NO3)2·4H2O; every parent 0.308 g = 1.0 mmol
+# Molar masses for reference-specific amount conversions (g/mol).
+GRAMS_PER_MOL = {("10.1021/cg700979r", "metal_1"): 308.48}   # Cd(NO3)2·4H2O
 _MMOL_PER = {"mol": 1000.0, "mmol": 1.0, "umol": 1e-3, "µmol": 1e-3, "μmol": 1e-3}
 
 
@@ -1853,7 +1621,6 @@ def score_paper_singleslot(candidates: list, doi: str, positives_df: pd.DataFram
                 out[bid] = dict(r, link_group=g, more_allowed=True, group_found=None, group_fits=None)
             continue
         found = bool(r["filled"])
-        # distinct fitting rows: the same matcher, with room in the group's first window for every candidate
         probe = b[b["bucket_id"] == rep].assign(expected_records=max(1, len(candidates)))
         fits = score_paper(candidates, doi, positives_df, probe, fields_ss)[0].get(rep, {}).get("filled", 0) or 0
         for bid in members:
@@ -1861,7 +1628,6 @@ def score_paper_singleslot(candidates: list, doi: str, positives_df: pd.DataFram
                             group_found=found, group_fits=int(fits))
     return out, unmatched
 
-# The steps below call the matcher as matching.<name>, as in the package.
 matching = SimpleNamespace(**globals())
 
 from pathlib import Path
@@ -1875,8 +1641,6 @@ ROW_TYPES = ("PAPER", "POSITIVE", "POSITIVE_OTHER", "NEGATIVE")
 SCORING_STATUSES = ("scored", "optional")
 SLOT_FIELDS = ("metal_1", "metal_2", "metal_3", "linker_1", "linker_2", "linker_3", "modulator_1", "modulator_2")
 SOLVENT_FIELDS = ("solvent_main", "solvent_secondary")
-# Window-parent columns: every field the matcher and the scorer read from a parent record. The *_text
-# columns stay blank; a model row's own texts still pass through the matcher as before.
 PARENT_COLUMNS = (
     ("doi", "mof_name", "success_index")
     + tuple(f"{slot}{part}" for slot in SLOT_FIELDS
@@ -1888,14 +1652,13 @@ WINDOW_COLUMNS = ("bucket_id", "doi", "mof_name", "bucket_logic", "based_on_succ
                   "scoring_status", "legacy_window_id", "link_group", "rows_in_group", "more_allowed", "label")
 RULE_COLUMNS = ("bucket_id", "field_name", "field_role", "predicate_type", "predicate_value_1", "predicate_value_2",
                 "predicate_categorical")
-# Sheet columns read for each row type.
 SHEET_COLUMNS = ("label", "row_type", "mof_name", "link_group", "rows_in_group", "more_allowed", "paper_id", "doi",
                     "window_logic", "window_id", "legacy_window_id", "success_index", "scoring_status",
                     "scoring_rules", "scoring_recipe")
 LOGIC_WORDS = {"all changes": "all_required", "one change": "single", "any one change": "single",
                "one change (either modulator field)": "single"}
 _AT_LEAST_WORDS = re.compile(r"at least (\d+) changes?")
-_RULE_FORMS = (  # tried in this order; the field name never holds a space
+_RULE_FORMS = (
     ("range", re.compile(r"(\S+) from (\S+) to (\S+)")),
     ("gt", re.compile(r"(\S+) > (\S+)")),
     ("lt", re.compile(r"(\S+) < (\S+)")),
@@ -1980,7 +1743,7 @@ def parse_rules(text, window_id=None):
                 try:
                     values = [float(value) for value in match.groups()[1:]]
                 except ValueError:
-                    continue  # not a number: try the remaining forms
+                    continue
                 rule["predicate_value_1"] = values[0]
                 if kind == "range":
                     rule["predicate_value_2"] = values[1]
@@ -2013,7 +1776,7 @@ def format_recipe(parent):
             text = _value_text(value)
             if isinstance(_number_or_text(text), float):
                 add(f"{slot}_amount", text + ("" if _blank_cell(unit) else f" {unit}"))
-            else:  # an amount that is not a number keeps its own line, so the unit stays apart
+            else:
                 add(f"{slot}_amount_value", text)
                 if not _blank_cell(unit):
                     add(f"{slot}_amount_unit", unit)
@@ -2073,7 +1836,7 @@ def read_sheet(path):
         with pd.ExcelFile(path) as book:
             sheet = SHEET_NAME if SHEET_NAME in book.sheet_names else book.sheet_names[0]
             raw = pd.read_excel(book, sheet_name=sheet, header=None, dtype=str).fillna("")
-    for number in range(min(5, len(raw))):  # the column names are on the row that has label and row_type
+    for number in range(min(5, len(raw))):
         names = [str(value).strip() for value in raw.iloc[number]]
         if "label" in names and "row_type" in names:
             frame = raw.iloc[number + 1:].copy()
@@ -2189,7 +1952,6 @@ import pandas as pd
 
 
 FIELD_CLASSES = ("metal", "linker", "modulator", "solvent", "temperature", "time")
-# Prefixes of the record columns that make up each class; names and amounts count alike.
 CLASS_PREFIXES = {
     "metal": ("metal_1", "metal_2", "metal_3"),
     "linker": ("linker_1", "linker_2", "linker_3"),
@@ -2198,8 +1960,6 @@ CLASS_PREFIXES = {
     "temperature": ("temperature_c",),
     "time": ("time_h", "time_text"),
 }
-# Fields whose only difference from the parent makes a row modulator-amount-only. The solvent volumes
-# are included because they carry the modulator solution.
 AMOUNT_ONLY_FIELDS = frozenset({"modulator_1_amount_value", "modulator_2_amount_value",
                                 "solvent_main_ml", "solvent_secondary_ml"})
 MODULATOR_AMOUNT_FIELDS = frozenset({"modulator_1_amount_value", "modulator_2_amount_value"})
@@ -2282,14 +2042,7 @@ def f1(precision, recall):
 
 
 def field_table(rows, windows):
-    """Field-level counts from scored rows and scored windows.
-
-    rows needs the columns classes (set), fits (bool), and dropped (bool);
-    windows needs classes (set), expected (int), and filled (int). The last
-    line pools the rows and slots once each, without the per-class double
-    counting, so it matches the row precision and slot recall of the window
-    scorer.
-    """
+    """Count field outcomes and pool each scored row and slot once."""
     records = []
     for name in FIELD_CLASSES:
         outcome = Counter(row_outcomes(r.classes, r.fits, r.dropped)[name] for r in rows.itertuples())
@@ -2424,7 +2177,6 @@ def read_rows(path):
 
 
 def _candidate(row, fields):
-    # The matcher expects None for blank cells and numbers in the numeric columns.
     out = {}
     for field in fields:
         value = row.get(field, "")
@@ -2784,7 +2536,7 @@ def embed_reference_rules(workbook, bundle):
 
 
 def read_embedded_reference_rules(workbook):
-    """Read checksummed data only; never execute strings in a reference workbook."""
+    """Validate embedded workbook data without executing cell contents."""
     properties = {prop.name.removeprefix(REFERENCE_METADATA_PREFIX): prop.value
                   for prop in workbook.custom_doc_props if prop.name.startswith(REFERENCE_METADATA_PREFIX)}
     if not properties:
@@ -2869,8 +2621,7 @@ def _embedded_reference(path):
     if missing:
         raise ValueError(f"Single-sheet negative reference lacks columns {sorted(missing)}.")
     sheet = _normalize_frame(pd.DataFrame(raw[1:], columns=columns))
-    # Contribution flags and free comments are display metadata. Neither their
-    # wording nor their values participate in any matching or score calculation.
+    # Display metadata does not affect scoring.
     sheet = sheet[sheet[list(display_columns)].astype(str).apply(lambda col: col.str.strip()).ne("").any(axis=1)]
     manifest = {doi_key(row["doi"]): str(row["paper_id"]).strip() for row in bundle["papers"]}
     if len(manifest) != len(bundle["papers"]) or len(set(manifest.values())) != len(manifest):
@@ -3028,8 +2779,7 @@ def load_reference(path=DEFAULT_REFERENCE):
             anchor_count = len(rules[(rules["bucket_id"] == row.bucket_id) & rules["field_role"].eq("anchor")])
             if not 1 <= required <= anchor_count:
                 raise ValueError(f"{row.bucket_id}: at least K changes requires 1 <= K <= {anchor_count} anchors.")
-    # The inherited open-group algorithm uses the first member as representative.
-    # Reject heterogeneous groups instead of silently scoring only one rule set.
+    # Open groups share one matching rule.
     for (doi, group), members in windows[windows["link_group"].notna()].groupby(["doi", "link_group"]):
         if not members["more_allowed"].any():
             continue
@@ -3185,15 +2935,7 @@ def _parent_coverage_recipe_key(row):
 
 
 def summarize_parent_negative_coverage(reference, record_labels, predictions=None):
-    """Summarize coverage of each positive parent's associated negative evidence.
-
-    This uses only scored-window metadata and negative rows' ``fits_windows``
-    labels, so historical saved evaluations need no matching rerun. It returns
-    ``(summary, parent_labels, paper_labels)``. Primary coverage uses maximum
-    parent-to-recipe matching. Supplying predictions (including prediction_id)
-    collapses exact recipe duplicates before assignment. Without predictions,
-    distinct row IDs are used and the missing deduplication is disclosed.
-    """
+    """Return coverage and labels by parent and paper. Predictions allow duplicate recipes to be collapsed."""
     windows = reference["tables"]["windows"]
     scored = windows[windows["scoring_status"].eq("scored")]
     required = {}
@@ -3243,8 +2985,7 @@ def summarize_parent_negative_coverage(reference, record_labels, predictions=Non
             covered_windows[key].update(hits & required[key])
             if len(keys) == 1:
                 unambiguous[key].add(prediction_id)
-    # Abbreviations are identity fallbacks, not extra distinct-recipe evidence.
-    # Recompute the unambiguous sensitivity after duplicate recipes are merged.
+    # Abbreviations serve as fallback identities.
     unambiguous = {key: set() for key in required}
     for recipe_id, keys in recipe_parents.items():
         if len(keys) == 1:
@@ -3490,9 +3231,7 @@ def _control_identity_keys(name, abbreviation, role):
         values.append(str(name)[:suffix.start()].strip())
     keys = {canonical_name(value) for value in values}
     if role.startswith("metal_"):
-        # Do not use normalize_entry: its historical cleaning can remove
-        # counterions/adducts. Only a completely parsed simple salt name may
-        # become a formula; explicit dictionary mappings remain available.
+        # Preserve counterions and adducts.
         anions = "|".join(re.escape(key) for key in sorted(ANION, key=len, reverse=True))
         hydrates = "|".join(re.escape(key) for key in sorted(HYDRATE_WORD, key=len, reverse=True))
         salt = re.compile(rf"[A-Za-z]+\s*(?:\([IVXivx]+\))?\s+(?:{anions})(?:\s+(?:{hydrates}))?", re.I)
@@ -3515,8 +3254,7 @@ def _control_identity_matches(candidate, control, candidate_slot, control_slot):
         return True
     if _control_identity_keys(cn, ca, control_slot) & _control_identity_keys(rn, ra, control_slot):
         return True
-    # A name may be the other row's explicit abbreviation. Two different full
-    # names cannot be equated merely because both use a generic H2L label.
+    # A shared abbreviation alone cannot equate two distinct names.
     shorthand = lambda value: not _blank(value) and bool(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_'′-]{0,23}", str(value).strip()))
     return ((not _blank(cn) and shorthand(ra) and clean(cn) == clean(ra)) or
             (not _blank(rn) and shorthand(ca) and clean(rn) == clean(ca)))
@@ -3809,7 +3547,7 @@ def analyze(csv_path=None, ground_truth=DEFAULT_REFERENCE, *, positive_csv=None,
 def evaluate(csv_path=None, ground_truth=DEFAULT_REFERENCE, *, output_dir=None,
              output_root=None, positive_csv=None, linker_molecular_weights=None,
              window_rule="open", model_label=None):
-    """Analyze inputs, save labels/metrics/snapshots/hashes, and return (destination, summary)."""
+    """Save evaluation results and return the output directory and summary."""
     result = analyze(csv_path, ground_truth, positive_csv=positive_csv,
                      linker_molecular_weights=linker_molecular_weights,
                      window_rule=window_rule, model_label=model_label)

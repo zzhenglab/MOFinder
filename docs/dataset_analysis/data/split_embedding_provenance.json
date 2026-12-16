@@ -28,7 +28,7 @@
     "rows": 26123,
     "row_identity": "Partition and one-based JSONL line number."
   },
-  "source_inputs_match_repository": "Coordinates were refitted from the repository JSONL inputs identified above. The refit includes the current linker and modulator names and the holdout line 915 reaction duration of 144 hours. Dataset rows, partitions, order and outcome labels are unchanged.",
+  "source_inputs_match_repository": "Coordinates were refitted to the current training and holdout files.",
   "categorical_fields": [
     "metal_precursor",
     "organic_linker",
@@ -137,10 +137,6 @@
       "matplotlib": "3.11.0"
     }
   },
-  "source_code_hashes": {
-    "src/mofinder/plotting/split_embedding.py": "844db6cadef26bbe7bf56ad315f4822ea99a42a2542fb43ac0a4b4493c37b0af",
-    "src/mofinder/plotting/dataset_analysis.py": "c7e61a374dff533d4f4f3d6469ec99c85f5e38684fb2469eda8637fdc8d0833b"
-  },
   "refit": {
     "performed": true,
     "reason": "Current linker and modulator names change categorical descriptors; holdout line 915 changes time_h from 6 to 144. Compared with the preceding fit, 1,577 training records and 213 holdout records have updated descriptors. The prior holdout corrections documented under previous_refit remain included. Dataset membership, row order and outcome labels are unchanged.",
@@ -173,7 +169,6 @@
       {
         "partition": "training",
         "path": "data/processed_data_json/train.jsonl",
-        "sha256": "9be9cb13b43e1c7255236c30644926095e830ffea4dd572bf573c2d3e58b6ccc",
         "records": 23528,
         "outcomes": {
           "P": 11968,
@@ -183,7 +178,6 @@
       {
         "partition": "holdout",
         "path": "data/processed_data_json/holdout.jsonl",
-        "sha256": "31fcf777ce64dc719e7f64b4b87a5c921f7af19430a76911c8ef73b16c6a3234",
         "records": 2595,
         "outcomes": {
           "P": 1320,

@@ -76,7 +76,6 @@ def read_docx_text(path: str) -> str:
     try:
         with zipfile.ZipFile(path) as z:
             xml_bytes = z.read("word/document.xml")
-        # Simple DOCX text extractor
         ns = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
         root = ET.fromstring(xml_bytes)
         paras = []
@@ -96,7 +95,6 @@ def read_doc_text(path: str) -> str:
     if not _is_doc_binary(path):
         print(f"[SKIP NON-DOC] {display_path(path)}")
         return ""
-    # Try textract if installed
     try:
         import textract
         b = textract.process(path)  # may need antiword/catdoc installed
@@ -136,7 +134,6 @@ def sanitize_for_path(name: str) -> str:
     if not name:
         return "unknown"
     s = name.strip()
-    # Replace path separators and illegal characters
     s = s.replace("/", "_").replace("\\", "_").replace(":", "_")
     s = re.sub(r"[^A-Za-z0-9._\-]+", "_", s)
     s = re.sub(r"_+", "_", s).strip("_.")
@@ -171,7 +168,6 @@ def save_json_payloads(doi: str, raw_output: str, parsed_obj: ArticleExtraction,
     base = Path(out_dir) / sanitize_for_path(doi)
     ensure_dir(base)
 
-    # Save raw model output
     raw_json_path = base / "raw_output.json"
     raw_txt_path = base / "raw_output.txt"
     try:
@@ -185,11 +181,9 @@ def save_json_payloads(doi: str, raw_output: str, parsed_obj: ArticleExtraction,
         raw_txt_path.unlink(missing_ok=True)
         raw_path = raw_json_path
 
-    # Save full ArticleExtraction
     article_parsed_path = base / "article_extraction.json"
     article_text = json.dumps(parsed_obj.model_dump(), ensure_ascii=False, indent=2)
 
-    # Save each SynthesisRecord separately for per-row reference
     syn_paths: List[Path] = []
     for i, syn in enumerate(parsed_obj.syntheses or [], start=1):
         spath = base / f"synthesis_{i:03d}.json"
@@ -238,18 +232,15 @@ def flatten_row(
 
     rows: List[Dict[str, Any]] = []
     for idx, syn in enumerate(parsed_obj.syntheses or [], start=1):
-        # Reagents
         m1, m2, m3 = [rg_tuple(x) for x in pick_reagents(getattr(syn, "metals", []), 3)]
         l1, l2, l3 = [rg_tuple(x) for x in pick_reagents(getattr(syn, "linkers", []), 3)]
         md1, md2   = [rg_tuple(x) for x in pick_reagents(getattr(syn, "modulators", []), 2)]
 
-        # Solvents
         solv_main = pick_solvent_by_role(getattr(syn, "solvents", []), "main")
         solv_sec  = pick_solvent_by_role(getattr(syn, "solvents", []), "secondary")
         sm = sv_tuple(solv_main)
         ss = sv_tuple(solv_sec)
 
-        # Conditions
         cond = getattr(syn, "conditions", None)
         t_c = cond.temperature_c if cond else None
         t_h = cond.time_h if cond else None
@@ -258,7 +249,6 @@ def flatten_row(
         vessel_type = cond.vessel_type if cond else ""
         stirring = cond.stirring if cond else ""
 
-        # Post-processing
         pp = getattr(syn, "post_processing", None)
         washing_solvent = pp.washing_solvent if pp else ""
         washing_cycles = pp.washing_cycles if pp else ""
@@ -266,7 +256,6 @@ def flatten_row(
         activation_temp_c = pp.activation_temp_c if (pp and pp.activation_temp_c is not None) else ""
         activation_time_h = pp.activation_time_h if (pp and pp.activation_time_h is not None) else ""
 
-        # Structure props
         sp = getattr(syn, "structure_properties", None)
 
         row = {
@@ -375,9 +364,8 @@ def append_rows(csv_path: str, rows: List[Dict[str, Any]]) -> Tuple[int, int]:
 
     existing_header = read_csv_header(csv_path)
 
-    # Establish expected header
     if existing_header is None:
-        # First write uses the first row's key order as the canonical header
+        # The first row fixes the column order.
         expected_header = list(rows[0].keys())
         header_needed = True
     else:
@@ -387,7 +375,6 @@ def append_rows(csv_path: str, rows: List[Dict[str, Any]]) -> Tuple[int, int]:
     cleaned: List[Dict[str, Any]] = []
     skipped = 0
 
-    # Validate each row has exactly the expected keys
     expected_set = set(expected_header)
     for r in rows:
         keys = set(r.keys())
@@ -399,18 +386,15 @@ def append_rows(csv_path: str, rows: List[Dict[str, Any]]) -> Tuple[int, int]:
             )
             skipped += 1
             continue
-        # Keep only expected keys and in fixed order
         cleaned.append({k: r.get(k, "") for k in expected_header})
 
     if not cleaned:
         return (0, skipped)
 
     df = pd.DataFrame(cleaned).fillna("")
-    # sanitize only object/string columns
     for c in df.select_dtypes(include=["object"]).columns:
         df[c] = df[c].map(to_oneline)
 
-    # Write
     with open(csv_path, "a", encoding="utf-8-sig", newline="") as f:
         df.to_csv(f, index=False, header=header_needed, sep=",",
                   quoting=csv.QUOTE_ALL, doublequote=True, lineterminator="\n")
@@ -464,7 +448,6 @@ def extract_with_retry(client: Any, doi: str, main_pdf: str, si_pdf: str, model_
         return extract_one(client, doi, main_pdf, si_pdf, model_name, system_prompt, user_prompt_template)
 
 
-# ASCII control chars + DEL + NEL + Unicode LINE/PARAGRAPH separators
 _HARD_BREAKS = re.compile(r'[\r\n\u0085\u2028\u2029]')
 _CTRL = re.compile(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]')
 _ZERO_WIDTH = re.compile(r'[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]')
@@ -474,26 +457,20 @@ def to_oneline(val) -> str:
         return ""
     s = val if isinstance(val, str) else str(val)
 
-    # normalize composed characters (e.g., "°", accents)
     s = unicodedata.normalize("NFC", s)
 
     # PDF artifact: "·" as NUL+'b7' or the literal string "\u0000b7"
     s = s.replace("\x00b7", "·").replace("\\u0000b7", "·")
 
-    # Normalize line breaks and remove control and zero-width characters.
     s = _HARD_BREAKS.sub("\n", s)
     s = _CTRL.sub(" ", s)
     s = _ZERO_WIDTH.sub("", s)
 
-    # Replace nonbreaking spaces and tabs with ordinary spaces.
     s = s.replace("\u00A0", " ").replace("\t", " ")
 
-    # collapse spaces and newlines, then escape newline as \n (literal)
     s = re.sub(r"[ ]{2,}", " ", s)
     s = re.sub(r"\n+", "\n", s).replace("\n", "\\n")
     return s
-
-# Concurrency utilities and continuous worker queue.
 
 def _process_item(item: Dict[str, str], model: str, json_out_dir: str,
                   system_prompt: str | None = None, user_prompt_template: str | None = None) -> Dict[str, Any]:
@@ -505,9 +482,8 @@ def _process_item(item: Dict[str, str], model: str, json_out_dir: str,
     print(f"START [{doi}] on {threading.current_thread().name}")
     try:
         from openai import OpenAI
-        client = OpenAI()  # expects OPENAI_API_KEY in env
+        client = OpenAI()
         raw, parsed = extract_with_retry(client, doi, main_pdf, si_pdf, model, system_prompt, user_prompt_template)
-        # Save complete payloads before flattening the CSV rows.
         paths = save_json_payloads(doi, raw, parsed, json_out_dir)
 
         synth_count = len(parsed.syntheses or [])

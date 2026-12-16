@@ -1,12 +1,11 @@
-# Preserve dataset bytes across platforms so recorded file hashes remain stable.
+# Preserve file contents across platforms.
 *.csv -text
 *.xlsx binary
 *.jsonl -text
 prompts/*.txt -text
 prompts/**/*.txt -text
-# Configuration and provenance hashes must match on Windows and Linux.
 *.json -text
-# Process-detail manifests record these source-file hashes across platforms.
+# Use LF for process-detail source files.
 src/mofinder/curation/process_details.py text eol=lf
 src/mofinder/curation/process_vessels.py text eol=lf
 src/mofinder/curation/process_stirring.py text eol=lf

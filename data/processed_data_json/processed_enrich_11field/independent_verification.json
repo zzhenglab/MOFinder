@@ -25,8 +25,6 @@
       "baseline_rows": 23528,
       "enriched_rows": 23528,
       "rows_compared_in_file_order": 23528,
-      "baseline_sha256": "db91bdf98a0b2a242d2b0e050d906bdd5e03c0b0aa3a6156bc3d1a66e8274106",
-      "enriched_sha256": "a1690c58a93cebf672a2dcc0798a12195c221cbcbfc58fa1a5f4f43569af95a2",
       "labels": {
         "baseline": {
           "N": 11560,
@@ -49,8 +47,6 @@
       "baseline_rows": 2595,
       "enriched_rows": 2595,
       "rows_compared_in_file_order": 2595,
-      "baseline_sha256": "547e66c3e1babafc7138c0c6a58a39fe891f963933b31ac6b130c97ed06c627f",
-      "enriched_sha256": "d8e4ce769c017fe07b42065989cc1ad3c7cb2ee4b9e833a765b47d0d8bd881ec",
       "labels": {
         "baseline": {
           "N": 1275,

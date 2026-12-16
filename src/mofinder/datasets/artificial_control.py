@@ -16,8 +16,7 @@ def inputs(record):
 
 
 def condition_key(values):
-    # The original baseline uses case/whitespace normalization and eight-decimal
-    # numerical keys. Reuse it for collision protection, not neighbor matching.
+    # Use baseline normalization for collision checks.
     from mofinder.datasets.prepare import forced_question_condition_key
     return forced_question_condition_key(values)
 
@@ -29,13 +28,7 @@ def _distance(value, parent, scale):
 
 
 def generate(train, holdout, neighbors, train_sources, holdout_sources, seed):
-    """Keep P slots; replace every N using a training-P anchor and exact mask.
-
-    Donor values come only from training P. Training N determines change masks,
-    target numeric distances and marginal sampling weights; source evidence is
-    never used to assert that a generated condition failed. Holdout inputs are
-    used only as label-blind exact-condition and chemical-cluster blacklists.
-    """
+    """Replace each negative using its training-positive anchor and the same changed fields."""
     rng = random.Random(seed)
     conditions = [inputs(record) for record in train]
     positive_rows = [i for i, r in enumerate(train) if r["messages"][2]["content"] == "P"]
@@ -60,7 +53,6 @@ def generate(train, holdout, neighbors, train_sources, holdout_sources, seed):
     holdout_keys = {condition_key(inputs(r)) for r in holdout}
     holdout_clusters = {row["cluster_key"] for row in holdout_sources.values()}
     component_maps = {field: {} for field in (FIELDS[0], FIELDS[1], FIELDS[3])}
-    # Source cluster components preserve multi-linker/solvent set normalization.
     for row_number in positive_rows:
         row = train_sources[row_number + 1]
         metal, rest = row["cluster_key"].split("|linker=", 1)
@@ -149,7 +141,6 @@ def generate(train, holdout, neighbors, train_sources, holdout_sources, seed):
             if best is not None:
                 break
         if best is None:
-            # A real negative or a duplicate is never reused to fill a slot.
             raise ValueError(f"No novel synthetic condition for row {slot + 1}, anchor {anchor_row}, "
                              f"mask {changed}; exact reference/mask constraints cannot be relaxed silently.")
         if [f for f in FIELDS if best[f] != parent[f]] != changed:
@@ -245,22 +236,7 @@ def processed_condition_keys(positive_csv, negative_csv):
 
 def generate_count_matched(train, holdout, neighbors, train_sources,
                            holdout_sources, seed, *, excluded_condition_keys=()):
-    """Replace training N while matching only the number of changed fields.
-
-    Each N retains its nearest training-P anchor and its original distance k
-    from that anchor. Choose k distinct mutable fields uniformly, without using
-    the identities of the original changed fields. A selected subset stays
-    fixed throughout rejection sampling. Replacement values are independent
-    empirical training-P draws, conditional on differing from the anchor;
-    null is a donor value when present in training P. Neither the reconstructed
-    negative values nor their numerical distances affect donor probabilities.
-
-    Reject known conditions, holdout chemical clusters, and synthetic duplicates.
-    Rejection conditions the accepted distribution on these exclusions. An
-    exhausted or unsuccessful subset raises an error rather than changing k,
-    choosing a new subset, or quietly relaxing an exclusion. The retained k is
-    measured against the selected anchor, not against every training positive.
-    """
+    """Randomize which fields change while preserving the distance to the training-positive anchor."""
     from itertools import accumulate
 
     rng = random.Random(seed)

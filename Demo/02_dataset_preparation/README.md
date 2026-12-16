@@ -1,6 +1,6 @@
 # Dataset preparation demonstration
 
-Prepare condition-classification training and holdout files from 146 processed positive records and 175 processed negative records. This demonstration calls `mofinder.datasets.prepare`, including the same condition builder, conflict handling, cluster split, class balancing, and JSONL writer used for the [full dataset](../../data/processed_data_json/README.md).
+Prepare condition-classification training and holdout files from 146 processed positive records and 175 processed negative records. The demo uses the same [preparation code](../../src/mofinder/datasets/prepare.py) as the full dataset.
 
 ## Run
 
@@ -32,7 +32,7 @@ The notebook previews two P and two N records per split, including their source 
 | [config.json](config.json) | Seed, split targets, paths, and balancing settings |
 | [reaction-prediction prompt](../../prompts/training/reaction_prediction.txt) | System message used in the JSONL records; shared with MOF Quest evaluation and HPC training |
 
-The seed is 42, with 10% row and cluster targets for holdout. Clusters combine the primary metal precursor, all linkers, and all solvents. The demonstration's reserved-question list is empty. The full dataset configuration is maintained separately in `configs/`.
+The demo uses seed 42 and reserves no benchmark questions. See the [dataset guide](../../docs/datasets.md) for the full split settings.
 
 ## Expected output
 
@@ -41,21 +41,12 @@ The seed is 42, with 10% row and cluster targets for holdout. Clusters combine t
 | Training | 108 | 144 | 252 |
 | Holdout | 12 | 16 | 28 |
 
-Training and holdout share no clusters and have the same 3:4 P:N ratio. All 321 input records pass the required-field check; conflict handling, exact-input deduplication, and balancing leave 280 records. The [dataset guide](../../docs/datasets.md) describes these rules and their scope.
- 
-Each run writes the following files to `outputs/`:
-
-- `mof_ft_train.jsonl` and `mof_ft_holdout.jsonl`: system/user/assistant message records with `P` or `N` labels.
-- `mof_ft_class_map.json`: label definitions.
-- `mof_ft_split_assignments.csv`: source row, DOI, condition key, cluster, and partition.
-- `mof_ft_split_summary.json`: filtering counts, split settings, input hashes, and generated file locations.
-- `mof_cls_train_*.jsonl`: publication-year training subsets.
-- `demo_summary.json`: compact counts and cluster checks.
+The partitions share no chemistry clusters. Each has a P:N ratio of 3:4. The `outputs/` directory contains the JSONL files, year subsets, class map, split assignments, and summaries.
 
 ## Verify and inspect a saved run
 
 The [expected](expected/) folder contains the reference JSONL files, class map, split assignments, and summary. `--check` and the notebook's **Verify against expected output** section compare the generated files with these references.
 
-Each run writes its latest files to `outputs/` and saves a snapshot, settings, hashes, and verification results in `run_history/`. Example outputs are available in [recorded runs](recorded_runs/README.md).
+Each run saves a snapshot and verification results in `run_history/`. Example outputs are available in [recorded runs](recorded_runs/README.md).
 
 To run another dataset, supply a separate `--config` file and use `--output-dir` for its outputs. The expected-output check applies to the bundled demonstration inputs.

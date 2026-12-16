@@ -51,18 +51,7 @@ For each section, read its Markdown guide, configuration in [configs/](../config
 
 ## Original research code
 
-The original numbered scripts are stored in the [private archive at commit `bb6502b`](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a). Archive access requires permission. These links stay fixed to that implementation:
-
-| Original code | Historical source |
-| --- | --- |
-| Abstract triage | [step_1_literature_classification/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/step_1_literature_classification) |
-| Literature retrieval | [step_2_fetching/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/step_2_fetching) |
-| Positive extraction and negative reconstruction | [step_3_mining/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/step_3_mining) |
-| Data curation | [step_4_cleansing/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/step_4_cleansing) |
-| Dataset preparation | [step_5_assembly/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/step_5_assembly) |
-| Model evaluation | [eval/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/eval) |
-| Plotting | [visualization/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/visualization) |
-| Original demos and recorded notebook output | [Demo/](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/bb6502b669a027ad30a26668e621515756a52c5a/Demo) |
+The [private research archive](https://github.com/zzhenglab/MOFinder-archive-20261101) contains the original scripts and notebooks. Access requires permission.
 
 ## Prompts and configuration
 
@@ -79,6 +68,4 @@ The original numbered scripts are stored in the [private archive at commit `bb65
 
 ## Reading the implementation
 
-Most curation helpers retain their original names inside the relevant `clean` function. For example, `normalize_entry` is in `curation/metals.py`, `convert_row` is in `curation/linkers.py`, and `classify` is in `curation/connectivity.py`. The stage order and output paths are defined in [curation/pipeline.py](../src/mofinder/curation/pipeline.py).
-
-The [curation guide](curation.md) documents branch-specific filters, formula-mass calculations, the H3BTB alias, and time-text conventions. The [dataset guide](datasets.md) defines the input fields, clustering, label conflicts, and split settings. Request parameters and metric definitions are described in the [triage](triage.md), [positive extraction](positive_extraction.md#benchmark-evaluation), [holdout](holdout_evaluation.md), and [MOF Quest](quest_evaluation.md) guides.
+See the [curation guide](curation.md) for normalization and the [dataset guide](datasets.md) for features and splits. The evaluation guides above describe each benchmark and its metrics.

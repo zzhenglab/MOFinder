@@ -1,13 +1,4 @@
-"""DOI-and-raw-value-scoped agitation clarifications checked against source documents.
-
-The original extracted cells are retained. These replacements clarify only the
-reported agitation method or stage for the exact DOI/raw-value pair; they are
-not general rules for words such as ``vigorous`` or bare rotation rates.
-The same lookup applies to both datasets. A matching negative row still carries
-an inherited source-protocol annotation, not an independently verified attempt.
-Sources are identified by article DOI, document type, and page or section.
-"""
-
+"""Source clarifications keyed by DOI and original agitation text."""
 SOURCE_REVIEWS = (
     {
         "doi": "10.1039/c4ta02568g",

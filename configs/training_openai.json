@@ -5,7 +5,6 @@
   "dashboard_url": "https://platform.openai.com/finetune",
   "training_input": "data/processed_data_json/train.jsonl",
   "holdout_input": "data/processed_data_json/holdout.jsonl",
-  "dataset_manifest": "data/processed_data_json/manifest.json",
   "epoch_options": {
     "two_epoch_run": 2,
     "one_epoch_run": 1
@@ -28,9 +27,7 @@
     "job_id",
     "base_model",
     "training_file_id",
-    "training_file_sha256",
     "validation_file_id_or_null",
-    "validation_file_sha256_or_null",
     "resolved_hyperparameters",
     "seed",
     "reported_training_steps",

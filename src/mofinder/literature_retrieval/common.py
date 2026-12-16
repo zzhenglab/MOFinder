@@ -113,12 +113,7 @@ def write_inventory(frame, path, *, hyperlinks=True):
 
 
 def prepare_local_inventory(settings):
-    """Create or reopen a local working copy without modifying archived inputs.
-
-    Source path and hash identify a working copy, so choosing a new source cannot
-    silently reuse the status table of another selection. Existing progress is
-    retained when the same source is selected again.
-    """
+    """Open a local working copy, resuming progress for unchanged inputs."""
     source = Path(settings["workbook"]).expanduser().resolve()
     if not source.is_file():
         raise FileNotFoundError(f"Missing literature retrieval inventory: {source}")

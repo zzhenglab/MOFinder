@@ -59,14 +59,7 @@ Both applications use `paper_processing_icon_dir`, set to
 calibration, app settings, and working inventories are local outputs excluded
 from version control.
 
-Launching an application creates a working copy of its selected CSV or XLSX
-under the configured inventory directory. The source path and source-file hash
-identify that copy. Selecting the same unchanged source again resumes the same
-working inventory; selecting an existing working file continues that exact file.
-The Browse control and manually entered input paths follow the same rule. The
-archived input is not updated by the application. Because a changed source hash
-creates a new working copy, select an existing working inventory explicitly to
-resume earlier download progress after a public metadata update.
+Each app saves progress in a local working copy. Reopening the same unchanged CSV or XLSX resumes that copy. If the source has changed, select the previous working copy directly to resume earlier downloads.
 
 To select another inventory:
 
@@ -106,10 +99,7 @@ loaded as public defaults.
 5. Check that the templates match the current browser appearance. Re-capture
    templates when the page layout, screen scaling, or browser zoom changes.
 
-Image names use neutral publisher identifiers. Renaming preserves the image
-bytes and does not change their visible content. See
-[the image-template inventory](../data/paper_processing_assets/README.md) for checksums
-and flow references.
+See the [image-template inventory](../data/paper_processing_assets/README.md) for the templates used by each profile.
 
 The required `publisher_W_SI_1.png` entry template is included. The optional `publisher_S_SI_Accept2.png` cookie-button alternative remains absent. Image matching still requires a compatible local browser appearance.
 

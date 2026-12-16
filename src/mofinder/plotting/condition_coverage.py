@@ -38,7 +38,7 @@ CAPTION = (
 
 
 def load_conditions(project_root):
-    """Read the positive and negative datasets with verified input hashes."""
+    """Verify and load both condition tables."""
     root = Path(project_root)
     provenance = json.loads((root / "docs/dataset_analysis/data/condition_coverage_provenance.json")
                             .read_text(encoding="utf-8"))
@@ -182,7 +182,8 @@ def generate_outputs(data, project_root, output_dir, dpi=600):
     table_path = output / "tables/D1_pairwise_coverage_counts.csv"
     table_path.parent.mkdir(parents=True, exist_ok=True)
     with table_path.open("w", encoding="utf-8-sig", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(summary[0]))
+        fields = [key for key in summary[0] if key not in {"coordinates_sha256", "multiplicities_sha256"}]
+        writer = csv.DictWriter(handle, fieldnames=fields, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(summary)
     provenance_path = root / "docs/dataset_analysis/data/condition_coverage_provenance.json"

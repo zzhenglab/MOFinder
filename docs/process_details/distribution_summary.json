@@ -86,12 +86,10 @@
   },
   "inputs": {
     "positive": {
-      "filename": "Process_detail_positive.csv",
-      "sha256": "b17affc7f0e815ffd3b0ec4c48b652ab33ff30ace525c085a21e36a8084fa199"
+      "filename": "Process_detail_positive.csv"
     },
     "negative": {
-      "filename": "Process_detail_negative.csv",
-      "sha256": "af2bb6c1d8d28a44c26fbdc9ad4bbf0083b4abe63aca9a1173b06371084c9390"
+      "filename": "Process_detail_negative.csv"
     }
   },
   "input_verification": "Summary, category counts and field coverage revalidated against these inputs; the DOI and process fields used by the figures are unchanged."

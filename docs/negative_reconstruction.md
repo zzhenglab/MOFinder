@@ -79,11 +79,11 @@ Outputs are written under `results/extraction/negative/`:
 | Output | Contents |
 | --- | --- |
 | `mof_extraction_failplans.csv` | One row per successful base with options, plus empty or failed tracking rows |
-| `mof_negative_plan_store/<DOI>/` | Raw response, complete `paper_plan.json`, individual `plan_001.json` files, `success_bases.json`, and its `plan_provenance.json` hash record |
+| `mof_negative_plan_store/<DOI>/` | Raw response, complete `paper_plan.json`, individual `plan_001.json` files, `success_bases.json`, and `plan_provenance.json` |
 | `mof_trials_yes_7.csv` | Deduplicated positive extraction records carrying trial or failure notes |
 | `mof_extraction_failures_enum.csv` | One row per reconstructed combination |
 | `mof_negative_enum_store/<DOI>/base_001/combo_0001.json` | Modified synthesis, parent index, and changed classes |
-| `plans_metadata.json`, `enumeration_metadata.json` | Resolved configuration, prompt hashes, correction rules, and output interpretation |
+| `plans_metadata.json`, `enumeration_metadata.json` | Run settings and correction rules |
 
 The source planning code sorts successful JSON files and removes duplicate JSON strings
 before assigning 1-based indices. `success_bases.json` saves that exact ordered
@@ -125,11 +125,4 @@ plans or correction rules.
 
 ## Validation
 
-Local tests cover model request construction with a mock client, YES-only
-selection, empty notes, exact prompt hashes, parent snapshot integrity,
-Cartesian product ordering, preserved parent fields, manual overrides,
-verbosity-independent exclusions, resume behavior, and dry runs without writes.
-A comparison with the original research code matched the complete Pydantic
-schema, five plan-flattening cases, and eight enumeration
-scenarios producing 138 rows and matching JSON payloads. No live
-model requests were used for this validation.
+Offline tests cover requests, plan selection, prompt consistency, parent records, enumeration, overrides, resume behavior, and dry runs.

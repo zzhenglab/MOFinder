@@ -6,9 +6,6 @@ def clean_positive(input_path, output_path):
     input_path, output_path = Path(input_path), Path(output_path)
     in_path = IN = IN_PATH = INOUT = input_path
     out_path = OUT = OUT_PATH = output_path
-    # Build mof_description from metal_1, the linkers, connectivity and topology, and insert it before
-    # mof_name. Rows without a detectable metal or linker_1 get no description.
-
     import re
     import pandas as pd
     import numpy as np
@@ -33,7 +30,6 @@ def clean_positive(input_path, output_path):
         s = str(x).strip()
         return s != "" and s.lower() not in {"nan", "none"}
 
-    # ---------------- metal dictionaries ----------------
     METAL_NAME_TO_SYM = {
         "lithium":"Li","sodium":"Na","potassium":"K","rubidium":"Rb","cesium":"Cs",
         "beryllium":"Be","magnesium":"Mg","calcium":"Ca","strontium":"Sr","barium":"Ba",
@@ -52,18 +48,15 @@ def clean_positive(input_path, output_path):
         "ferrous":"Fe","ferric":"Fe","cuprous":"Cu","cupric":"Cu","stannous":"Sn","stannic":"Sn",
         "plumbous":"Pb","plumbic":"Pb","chromous":"Cr","chromic":"Cr","manganous":"Mn","manganic":"Mn",
         "cerous":"Ce","ceric":"Ce","cobaltous":"Co",
-        # textual variants sometimes present
         "zinc(ii)":"Zn","nickel(ii)":"Ni","copper(ii)":"Cu","chromium(iii)":"Cr",
         "ytterbium(iii)":"Yb","zinc(ii) nitrate":"Zn",
     }
 
-    # symbol -> plain English
     METAL_SYM_TO_NAME = {}
     for k, v in METAL_NAME_TO_SYM.items():
         if k in {"aluminium"}:
             continue
         METAL_SYM_TO_NAME.setdefault(v, k)
-    # preferred spellings
     METAL_SYM_TO_NAME.update({
         "Al": "aluminum", "Si": "silicon", "Fe": "iron", "Cu": "copper", "Ce": "cerium",
         "Zr": "zirconium", "Zn": "zinc", "Ni": "nickel", "Co": "cobalt", "Cd": "cadmium",
@@ -71,7 +64,7 @@ def clean_positive(input_path, output_path):
     })
 
     METAL_SYMBOLS = set(METAL_SYM_TO_NAME.keys())
-    NON_METAL_LIKELY = {"H","C","N","O","F","Cl","Br","I","Si","P","S","B"}  # skim common non-metals first
+    NON_METAL_LIKELY = {"H","C","N","O","F","Cl","Br","I","Si","P","S","B"}
     EL_TOKEN = re.compile(r"[A-Z][a-z]?")
 
     def first_metal_symbol_from_formula(s: str):
@@ -81,8 +74,7 @@ def clean_positive(input_path, output_path):
         text = str(s).replace("·", "").strip()
         low = text.lower()
 
-        # Check full metal names before parsing formula tokens.
-        # This prevents "Copper" from being interpreted as "Co" = cobalt.
+        # Match full names first so Copper is not parsed as Co.
         for name in sorted(METAL_NAME_TO_SYM.keys(), key=len, reverse=True):
             if re.search(
                 rf"(?<![a-z]){re.escape(name)}(?![a-z])",
@@ -90,8 +82,6 @@ def clean_positive(input_path, output_path):
             ):
                 return METAL_NAME_TO_SYM[name]
 
-        # Only if no textual metal name is found, parse as a formula.
-        # Example: Cu(NO3)2·3H2O -> Cu
         tokens = EL_TOKEN.findall(text)
 
         for t in tokens:
@@ -113,16 +103,13 @@ def clean_positive(input_path, output_path):
         if not is_filled(name):
             return "a"
         n = name.strip().lower()
-        # vowel starts, common English usage
         if n.startswith(("a","e","i","o")):
             # exceptions where the vowel is pronounced "yoo"
             if n.startswith(("eu",)):
                 return "a"
             return "an"
-        # u-initial metals pronounced "yoo"
         if n.startswith("u"):
-            return "a"  # uranium
-        # y-initial rare earths often vowel sound
+            return "a"
         if n in {"yttrium","ytterbium"}:
             return "an"
         return "a"
@@ -160,9 +147,7 @@ def clean_positive(input_path, output_path):
         l2 = row.get("linker_2", "")
         l3 = row.get("linker_3", "")
 
-        # Infer the metal from the precursor name, with an abbreviation fallback.
         sym_from_name = first_metal_symbol_from_formula(m1)
-        # Only inspect metal_1_abbr if metal_1 cannot be parsed.
         if sym_from_name:
             sym_from_abbr = None
             sym = sym_from_name
@@ -176,7 +161,6 @@ def clean_positive(input_path, output_path):
 
 
 
-        # Prefer metal_1; use metal_1_abbr only when metal_1 could not be parsed.
         sym = sym_from_name or sym_from_abbr
 
         if not sym:
@@ -218,7 +202,6 @@ def clean_positive(input_path, output_path):
 
         descriptions[idx] = desc.strip()
 
-    # Remove existing column to avoid duplicates, then insert before 'mof_name'
     if "mof_description" in df.columns:
         df = df.drop(columns=["mof_description"])
 
@@ -248,9 +231,6 @@ def clean_negative(input_path, output_path):
     input_path, output_path = Path(input_path), Path(output_path)
     in_path = IN = IN_PATH = INOUT = input_path
     out_path = OUT = OUT_PATH = output_path
-    # Build mof_description from metal_1, the linkers, connectivity and topology, and insert it before
-    # mof_name. Rows without a detectable metal or linker_1 get no description.
-
     import re
     import pandas as pd
     import numpy as np
@@ -275,7 +255,6 @@ def clean_negative(input_path, output_path):
         s = str(x).strip()
         return s != "" and s.lower() not in {"nan", "none"}
 
-    # ---------------- metal dictionaries ----------------
     METAL_NAME_TO_SYM = {
         "lithium":"Li","sodium":"Na","potassium":"K","rubidium":"Rb","cesium":"Cs",
         "beryllium":"Be","magnesium":"Mg","calcium":"Ca","strontium":"Sr","barium":"Ba",
@@ -294,18 +273,15 @@ def clean_negative(input_path, output_path):
         "ferrous":"Fe","ferric":"Fe","cuprous":"Cu","cupric":"Cu","stannous":"Sn","stannic":"Sn",
         "plumbous":"Pb","plumbic":"Pb","chromous":"Cr","chromic":"Cr","manganous":"Mn","manganic":"Mn",
         "cerous":"Ce","ceric":"Ce","cobaltous":"Co",
-        # textual variants sometimes present
         "zinc(ii)":"Zn","nickel(ii)":"Ni","copper(ii)":"Cu","chromium(iii)":"Cr",
         "ytterbium(iii)":"Yb","zinc(ii) nitrate":"Zn",
     }
 
-    # symbol -> plain English
     METAL_SYM_TO_NAME = {}
     for k, v in METAL_NAME_TO_SYM.items():
         if k in {"aluminium"}:
             continue
         METAL_SYM_TO_NAME.setdefault(v, k)
-    # preferred spellings
     METAL_SYM_TO_NAME.update({
         "Al": "aluminum", "Si": "silicon", "Fe": "iron", "Cu": "copper", "Ce": "cerium",
         "Zr": "zirconium", "Zn": "zinc", "Ni": "nickel", "Co": "cobalt", "Cd": "cadmium",
@@ -313,7 +289,7 @@ def clean_negative(input_path, output_path):
     })
 
     METAL_SYMBOLS = set(METAL_SYM_TO_NAME.keys())
-    NON_METAL_LIKELY = {"H","C","N","O","F","Cl","Br","I","Si","P","S","B"}  # skim common non-metals first
+    NON_METAL_LIKELY = {"H","C","N","O","F","Cl","Br","I","Si","P","S","B"}
     EL_TOKEN = re.compile(r"[A-Z][a-z]?")
 
     def first_metal_symbol_from_formula(s: str):
@@ -341,16 +317,13 @@ def clean_negative(input_path, output_path):
         if not is_filled(name):
             return "a"
         n = name.strip().lower()
-        # vowel starts, common English usage
         if n.startswith(("a","e","i","o")):
             # exceptions where the vowel is pronounced "yoo"
             if n.startswith(("eu",)):
                 return "a"
             return "an"
-        # u-initial metals pronounced "yoo"
         if n.startswith("u"):
-            return "a"  # uranium
-        # y-initial rare earths often vowel sound
+            return "a"
         if n in {"yttrium","ytterbium"}:
             return "an"
         return "a"
@@ -424,7 +397,6 @@ def clean_negative(input_path, output_path):
 
         descriptions[idx] = desc.strip()
 
-    # Remove existing column to avoid duplicates, then insert before 'mof_name'
     if "mof_description" in df.columns:
         df = df.drop(columns=["mof_description"])
 

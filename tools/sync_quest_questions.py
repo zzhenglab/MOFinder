@@ -83,7 +83,6 @@ def render_metadata(current: str) -> str:
 def render_manifest(current: str, question_csv: str) -> str:
     manifest = json.loads(current)
     manifest.setdefault("recorded_question_source", manifest["question_source"])
-    manifest.setdefault("recorded_questions_sha256", manifest["files"]["human_questions.csv"]["sha256"])
     manifest["question_source"] = "benchmarks/mof_quest/22_questions.json"
     manifest["question_source_sha256"] = hashlib.sha256(QUESTIONS.read_bytes()).hexdigest()
     manifest["files"]["human_questions.csv"]["sha256"] = hashlib.sha256(question_csv.encode("utf-8")).hexdigest()

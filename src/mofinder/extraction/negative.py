@@ -286,7 +286,6 @@ class SolventMainOption(StrictBase):
 
 
 class VariationSet(StrictBase):
-    # If nothing to vary, keep the list empty
     metal_1: List[Metal1Option] = Field(default_factory=list)
     linker_1: List[Linker1Option] = Field(default_factory=list)
     modulator_1: List[Modulator1Option] = Field(default_factory=list)
@@ -338,7 +337,6 @@ def _load_all_success_jsons(doi: str, json_store_dir: str = "mof_json_store", po
                         pass
         except Exception:
             pass
-    # Deduplicate
     seen, uniq = set(), []
     for s in out:
         k = s.strip()
@@ -412,8 +410,7 @@ def save_plan_payloads(doi: str, raw_output: str, parsed_obj: PaperModificationP
     base = Path(out_dir) / sanitize_for_path(doi)
     ensure_dir(base)
 
-    # Preserve the exact base order supplied to the model. Deduplication can
-    # otherwise make a displayed success index differ from the source filename.
+    # Base indices must match the order shown to the model.
     if success_json_list is not None:
         snapshot = {
             "record_type": "success_bases_for_negative_plan",
@@ -434,7 +431,6 @@ def save_plan_payloads(doi: str, raw_output: str, parsed_obj: PaperModificationP
             json.dumps(provenance, ensure_ascii=False, indent=2), encoding="utf-8"
         )
 
-    # raw output
     raw_json_path = base / "raw_plan_output.json"
     raw_txt_path = base / "raw_plan_output.txt"
     try:
@@ -447,12 +443,10 @@ def save_plan_payloads(doi: str, raw_output: str, parsed_obj: PaperModificationP
             f.write(raw_output if isinstance(raw_output, str) else str(raw_output))
         raw_path = raw_txt_path
 
-    # full paper plan
     paper_plan_path = base / "paper_plan.json"
     with open(paper_plan_path, "w", encoding="utf-8") as f:
         json.dump(parsed_obj.model_dump(), f, ensure_ascii=False, indent=2)
 
-    # per-base plans
     plan_paths: List[Path] = []
     for i, plan in enumerate(parsed_obj.plans or [], start=1):
         p = base / f"plan_{i:03d}.json"
@@ -485,9 +479,8 @@ def flatten_plan_rows(
 
     for i, plan in enumerate(plans, start=1):
         if not plan or not plan.variations or not _variations_nonempty(plan.variations):
-            continue  # skip bases with no actual options
+            continue
 
-        # JSON-encode lists so one row can carry many options
         def je(x): return json.dumps(x, ensure_ascii=False)
 
         metal_list = [m.model_dump() for m in plan.variations.metal_1]
@@ -498,7 +491,6 @@ def flatten_plan_rows(
         h_list     = list(plan.variations.time_h or [])
 
         rows.append({
-            # Source files and paper-level notes.
             "doi": doi,
             "main_pdf": main_file,
             "si_pdf": si_file,
@@ -510,7 +502,6 @@ def flatten_plan_rows(
             "modification_notes": plan.modification_notes or "",
             "rationale": rationale,
 
-            # ---- identifiers and option lists ----
             "based_on_success_index": plan.based_on_success_index,
             "metal_1_options": je(metal_list),
             "linker_1_options": je(linker_list),
@@ -523,7 +514,7 @@ def flatten_plan_rows(
             "error": ""
         })
 
-    # If nothing added, still log the DOI with one empty row (so resume works)
+    # Keep a paper-level row for empty plans.
     if not rows:
         rows.append({
             "doi": doi, "main_pdf": main_file, "si_pdf": si_file,
@@ -610,7 +601,7 @@ def process_negative_item_yes(
             success_list = ["{}"]  # Allow plans based on article text when saved successes are absent.
 
         # Retain notes from the positive extraction without adding a fallback.
-        ref_notes = _yes_note_for_doi(doi, positive_csv)  # may be empty
+        ref_notes = _yes_note_for_doi(doi, positive_csv)
 
         raw, parsed = _neg_build_plan_with_retry(
             client, doi=doi, main_file=main_file, si_file=si_file,
@@ -626,7 +617,6 @@ def process_negative_item_yes(
             raise ValueError("A negative plan references a success index outside the supplied list")
         paths = save_plan_payloads(doi, raw, parsed, out_dir, supplied_successes)
 
-        # Set the 'yes' flag only when a source note is present.
         rows = flatten_plan_rows(
             doi=doi,
             main_file=main_file,
@@ -634,7 +624,7 @@ def process_negative_item_yes(
             raw_output_path=paths["raw_path"],
             parsed_obj=parsed,
             plan_json_paths=paths["plan_paths"],
-            article_trial_note=ref_notes  # empty -> article_trial_or_failure stays empty
+            article_trial_note=ref_notes
         )
         dt = time.perf_counter() - t0
         print(f"NEG-PLAN DONE  [{doi}] in {dt:.2f}s")
@@ -662,7 +652,7 @@ def run_negative(
     start_row: int = 0,
     model: str = "gpt-5",
     concurrency: int = 5,
-    only_dois_with_yes: bool = True,      # YES-only selection is always enforced.
+    only_dois_with_yes: bool = True,
     json_out_dir: str = "mof_negative_plan_store",
     resume_mode: str = "csv",
     force_rerun: bool = False,
@@ -673,7 +663,7 @@ def run_negative(
     skip_if_plan_json_exists: bool = True,
     dry_run: bool = False,
     verbose_skip: bool = True,
-    verbose_list: bool = True,            # Print the selected DOI list.
+    verbose_list: bool = True,
     success_json_dir: str = "mof_json_store",
     reasoning_effort: str = "medium",
     system_prompt: str | None = None,
@@ -684,13 +674,11 @@ def run_negative(
         raise ValueError("concurrency must be >= 1")
     df = read_excel_checked(excel_path)
 
-    # Strict YES-only
     yes_dois = _load_yes_dois(positive_csv)
     if not yes_dois:
         print("[INFO] No DOIs marked 'yes' in positive_csv. Nothing to do.")
         return
 
-    # Build candidates with de-dup by DOI
     candidates = []
     seen = set()
     for _, row in df.iloc[start_row:].iterrows():
@@ -706,7 +694,6 @@ def run_negative(
         si_file   = str(row["SI File"]).strip() if pd.notna(row["SI File"]) else ""
         candidates.append({"doi": doi, "main_pdf": main_file, "si_pdf": si_file})
 
-    # Skip by plan artifacts (CSV, JSON)
     needs_existing_rows = skip_if_plan_csv_exists or (force_rerun and update_in_place)
     done_csv = _load_done_dois_from_csv(csv_out) if (resume_mode == "csv" and needs_existing_rows) else set()
     items = []
@@ -723,17 +710,14 @@ def run_negative(
             continue
         items.append(it)
 
-    # quick run clamp
     if quick_run_n is not None and quick_run_n > 0:
         items = items[:quick_run_n]
 
-    # Count the DOIs remaining after all filters.
     total = len(items)
     if total == 0:
         print("Nothing to process for negative plan.")
         return
 
-    # Label ranks for clearer START logs
     for i, it in enumerate(items, start=1):
         it["__rank"] = i
         it["__total"] = total
@@ -766,7 +750,6 @@ def run_negative(
     processed = 0
 
     def _proc(it):
-        # Keep the selected DOI rank in the progress log.
         doi = it["doi"]
         rank = it.get("__rank","?")
         tot  = it.get("__total","?")

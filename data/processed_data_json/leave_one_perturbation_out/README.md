@@ -9,7 +9,7 @@ The study removal set drops 3,827 negatives that differed from a training positi
 
 Use the shared [holdout.jsonl](../holdout.jsonl): 1,320 P and 1,275 N (2,595 records). Dataset corrections do not rerun models or revise previously recorded comparisons.
 
-[Preparation code](../../../src/mofinder/datasets/ablations.py) reproduces the original selection and input values using its pinned inputs, available in the [private archive](https://github.com/zzhenglab/MOFinder-archive-20261101/tree/200cdcf6272fbd31ceca8227d7762e59583460df/data/processed_data_json) (repository permission required). The released files retain that selection with corrected reaction inputs. Run the original generation with its exact inputs:
+The [preparation script](../../../src/mofinder/datasets/ablations.py) requires the original study inputs from the [private archive](https://github.com/zzhenglab/MOFinder-archive-20261101). Its holdout predates the current corrections.
 
 ```bash
 python -m mofinder.datasets.ablations --output results/ablations

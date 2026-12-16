@@ -129,7 +129,7 @@ This offline route reads `data/processed_data/processed_positive.csv`, `processe
 
 The [GPT-4.1 dashboard training guide](training_openai.md) records the upload procedure and hyperparameters.
 
-Keep the dataset hashes and resulting model identity with each run. The existing evaluation model IDs refer to completed research runs; preparing a new dataset or training job does not update those IDs automatically.
+Record the dataset version and model ID for each run. Update evaluation settings when using a newly trained model.
 
 ## Preserve scientific provenance
 

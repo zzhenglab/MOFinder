@@ -1,11 +1,4 @@
-"""Evaluate saved positive-synthesis extractions against the reviewed reference.
-
-Run ``python -m mofinder.evaluation.positive [csv]`` to score a raw extraction
-CSV. Defaults use the bundled 200-paper extraction and benchmark workbook.
-No model requests are made. Each analysis saves record and field labels,
-metrics, matching diagnostics, reference snapshots, and input hashes.
-"""
-
+"""Evaluate saved positive extractions against the reviewed reference offline."""
 from __future__ import annotations
 
 import argparse
@@ -297,8 +290,7 @@ def _quantities(value, field):
     found = list(QUANTITY.finditer(value))
     if not found:
         return {}
-    # Do not reduce ranges, thermal stages, concentrations or ratios to
-    # one convenient scalar. Those require explicit accepted reference variants.
+    # Composite expressions need an accepted interpretation.
     residue = QUANTITY.sub("", value)
     if re.search(r"\d|[:/]|(?:\b(?:after|then|to|at|for)\b)", residue):
         return {}
@@ -316,11 +308,9 @@ def _quantity_equal(candidate, reference, field, relative_tolerance=1e-6):
     shared = left.keys() & right.keys()
     if not shared:
         return False
-    # Duration lists and interval endpoints retain their order. Amounts in
-    # different physical dimensions remain alternate quantity representations.
+    # Preserve the order of intervals and durations.
     ordered = field in {"time_h", "temperature_c", "tga_decomposition_temp_c"}
-    # Two units describing the same quantity, e.g. mg and mmol, are alternate
-    # representations. Every dimension reported on both sides must agree.
+    # Compare each shared measurement dimension.
     return all(
         len(left[dimension]) == len(right[dimension])
         and all(math.isclose(a, b, rel_tol=relative_tolerance, abs_tol=1e-9)
@@ -433,11 +423,7 @@ def _validate_embedded_bundle(bundle):
 
 
 def embed_reference_rules(workbook, bundle):
-    """Embed a complete bundle in standard XLSX properties, preserving worksheets.
-
-    The caller saves the workbook. Payload chunks use at most 255 characters per
-    custom property; the checksum covers the uncompressed UTF-8 JSON.
-    """
+    """Embed the reference in XLSX custom properties without changing worksheets."""
     _validate_embedded_bundle(bundle)
     payload = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"),
                          allow_nan=False).encode("utf-8")
@@ -806,8 +792,7 @@ def apply_role_reassignments(candidate, record_rules=None):
         sources = sorted(rule["from_slots"], key=lambda slot: (
             clean(candidate.get(slot)), clean(candidate.get(slot + "_amount_text"))))
         for source in sources:
-            # Require both complete literal expressions. Quantity parsing or
-            # chemical aliases must not authorize an unlisted decomposition.
+            # Decomposition requires a listed expression pair.
             if (clean(candidate.get(source)) not in source_names
                     or clean(candidate.get(source + "_amount_text")) not in source_amounts):
                 continue
@@ -964,8 +949,7 @@ def pair_score(candidate, reference, variants=None, role_pairs=None, record_rule
         compared += 1
         normalized = re.sub(r"\s+", "", canonical_name(value))
         same = value_matches(value, reference.get(field), field, variants.get(field, ()))
-        # Substring similarity is confined to alignment. It never awards a
-        # field-level TP, and salts/hydrates remain distinct in final scoring.
+        # Substring similarity is for alignment only.
         same = same or any(
             min(len(normalized), len(other)) >= 4
             and (normalized in other or other in normalized)
@@ -1002,8 +986,7 @@ def pair_score(candidate, reference, variants=None, role_pairs=None, record_rule
         score = 0.8 * name_similarity
     else:
         score = 0.35 * name_similarity + 0.65 * field_similarity
-    # Only populated fields contribute to the tie-break. Shared blanks cannot
-    # dominate the alignment of sparsely described recipes.
+    # Exclude shared blanks from alignment scores.
     tie_fields = [
         field for field in FIELDS
         if not is_unknown(reference.get(field))
@@ -1241,8 +1224,7 @@ def label_records(predictions, reference, assignments):
             "extra_reason": "known_rejected_candidate" if match else "unmatched_prediction",
             "rejected_candidate_id": match.get("record_id", ""),
         })
-        # Extra records have no reference slot order. Canonical content order
-        # keeps their per-field FP allocation independent of raw input slots.
+        # Canonical order makes false-positive counts independent of slot order.
         aligned_extra, extra_slots = align_role_slots(candidate, {})
         for field in FIELDS:
             label = field_label(aligned_extra[field], "", field, alignment="extra")
@@ -1513,7 +1495,7 @@ def evaluate(csv_path=DEFAULT_CSV, ground_truth=DEFAULT_REFERENCE, *,
             "role_slots": "Within each metal/linker/modulator/solvent role, names and amounts move together "
                           "under the identity-first optimal permutation; content resolves ties independently "
                           "of input slots. Extra records use canonical content order. Entities cannot be reused.",
-            "prediction_identity": "Hash of DOI, MOF name, scalar fields and sorted name/amount entities per role.",
+            "prediction_identity": "Based on DOI, MOF name, scalar fields, and reagent identities and amounts.",
             "paired_amount_variants": "Where recorded name/amount pairs exist and a predicted name matches, "
                                      "only amounts attached to that name are accepted; unresolved identity is flagged.",
             "record_rules": "Only explicitly listed records allow cross-role placement or named solvent-volume "

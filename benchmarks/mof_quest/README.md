@@ -7,7 +7,7 @@
 | `22_questions.json` | Current conditions, labels, reaction IDs, source DOIs, selection strata, and website notes |
 | `human_questions.csv` | CSV export of `22_questions.json` for the human-response analysis |
 | `human_responses.csv` | 2,156 responses from 98 participants, with experience and original confidence categories |
-| `human_manifest.json` | Source and export hashes and field definitions |
+| `human_manifest.json` | Source files and field definitions |
 
 `participant_id` is a sequential anonymous identifier.
 

@@ -1,6 +1,6 @@
 # Data curation: recorded run
 
-All expected-output checks passed.
+These checks passed when the run was recorded. Metal concentrations differ from the current reference. Use [the demo](../../README.md) with `--check` for a current comparison.
 
 | Output | Expected rows | Actual rows | Check |
 | --- | ---: | ---: | --- |
@@ -9,5 +9,5 @@ All expected-output checks passed.
 
 - [Demonstration notebook](../../mof_data_curation_demo.ipynb)
 - [Output files](outputs/)
-- [Run metadata and hashes](run_record.json)
+- [Run details](run_record.json)
 - [Console log](run.log)

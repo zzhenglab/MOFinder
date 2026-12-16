@@ -54,7 +54,7 @@ python -m mofinder.training.prepare --validate-bundle results/local/hpc_training
 
 The current runner also evaluates the existing 22 manual benchmark questions. Those questions have no curated process annotations. For that reason, bundle preparation requires an explicit `--manual-process-policy missing_control`: it marks all three added benchmark values `Not reported` and records this limitation in the manifest. This benchmark then measures predictions with process information unavailable; it cannot demonstrate benefit from real process annotations. The standalone enriched train/holdout release includes no invented benchmark process data. The ordinary baseline bundle behavior is unchanged.
 
-The process prompt is `prompts/training/reaction_prediction_process_enrich_11field.txt`. Its hash and exact text are checked during bundle preparation and validation. The same full prompt is used for training and inference. The existing tokenizer rejects overlength inputs instead of truncating instructions or chemistry; if its preflight requests a larger `max_length`, apply the same sufficient limit to both comparison arms before training.
+Training and inference use the [same process prompt](../prompts/training/reaction_prediction_process_enrich_11field.txt). If the tokenizer reports overlength inputs, increase `max_length` equally for both runs.
 
 ## Compare fairly
 

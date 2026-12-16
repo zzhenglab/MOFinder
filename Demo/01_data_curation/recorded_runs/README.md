@@ -1,8 +1,8 @@
 # Data curation: recorded runs
 
-These published runs retain their output files, verification results, logs, and input hashes. New executions create local `run_history/` directories; selected runs are included here for review.
+Each saved run includes its outputs, log, and verification results. New runs are saved locally in `run_history/`.
 
-| Run | Verification |
+| Run | Verification at the time of the run |
 | --- | --- |
 | [run_001](run_001/README.md) | PASS |
 

@@ -46,7 +46,7 @@ def extract_pn_logprobs_from_choice(choice_obj):
     if not lp or not getattr(lp, "content", None):
         return None, None, None, None, None
 
-    first_tok = lp.content[0]  # object with .token, .logprob, .top_logprobs
+    first_tok = lp.content[0]
     pred_tok  = getattr(first_tok, "token", "")
     pred_lp   = getattr(first_tok, "logprob", None)
     alts      = getattr(first_tok, "top_logprobs", None) or []
@@ -64,8 +64,7 @@ def extract_pn_logprobs_from_choice(choice_obj):
         a_lp  = getattr(alt, "logprob", None)
         if a_lp is None:
             continue
-        # Keep the chosen token, then the first alternative for each label.
-        # Later case/whitespace variants must not replace that token's score.
+        # Keep the first probability for each normalized label.
         if is_P(a_tok):
             lp_P = a_lp if lp_P is None else lp_P
         elif is_N(a_tok):
@@ -135,7 +134,6 @@ def extract_logprobs_for_label(choice_obj, chosen_label: str) -> Tuple[Optional[
     if not lp or not getattr(lp, "content", None):
         return None, None, None
 
-    # Find the first token whose normalized text equals the chosen label
     target_item = None
     for tok in lp.content:
         t = getattr(tok, "token", "")
@@ -146,7 +144,6 @@ def extract_logprobs_for_label(choice_obj, chosen_label: str) -> Tuple[Optional[
                 break
 
     if target_item is None:
-        # Fall back to the first P or N token when the chosen label is absent.
         for tok in lp.content:
             t = getattr(tok, "token", "")
             norm = re.sub(r"\s+", "", t).upper()
@@ -161,12 +158,10 @@ def extract_logprobs_for_label(choice_obj, chosen_label: str) -> Tuple[Optional[
     pred_lp  = getattr(target_item, "logprob", None)
     alts     = getattr(target_item, "top_logprobs", None) or []
 
-    # Initialize with predicted token's logprob
     token_label = re.sub(r"\s+", "", pred_tok).upper()
     lp_P = pred_lp if token_label == "P" and pred_lp is not None else None
     lp_N = pred_lp if token_label == "N" and pred_lp is not None else None
 
-    # Read alternatives at the same position
     for alt in alts:
         a_tok = getattr(alt, "token", "")
         a_lp  = getattr(alt, "logprob", None)
@@ -178,7 +173,6 @@ def extract_logprobs_for_label(choice_obj, chosen_label: str) -> Tuple[Optional[
         elif norm == "N":
             lp_N = a_lp if lp_N is None else lp_N
 
-    # chosen_is_argmax
     chosen_is_argmax = None
     if lp_P is not None and lp_N is not None:
         if chosen_label == "P":
@@ -412,14 +406,7 @@ async def evaluate_holdout(
     provider: str = "openai",
     request_parameters: Optional[dict] = None,
 ) -> dict:
-    """Evaluate holdout records with the configured request and scoring rules.
-
-    Completed rows, including failed requests, are retained on resume. A sidecar
-    records input hashes and model parameters so a changed run cannot silently
-    reuse previous predictions. Supplying ``client`` supports local mock runs.
-    Anthropic requests use ``ANTHROPIC_API_KEY`` and optional explicit generation
-    parameters; they do not request or infer P/N token probabilities.
-    """
+    """Evaluate holdout records. Resume preserves completed rows, including failed requests."""
     parameters = _effective_request_parameters(provider, request_parameters, seed)
     for name, value in (("max_concurrency", max_concurrency), ("print_interval", print_interval), ("retries", retries)):
         if isinstance(value, bool) or not isinstance(value, int) or value < 1:

@@ -18,8 +18,7 @@ VESSEL_LABEL_MAP = {
     'Polymer vessel (shape not reported)': 'Polymer vessel',
     'Metal vessel (shape not reported)': 'Metal vessel',
 }
-# Fixed classes audited in the full positive reference cohort, not recomputed
-# separately for negative records, holdout data, or each future input file.
+# Use the same reference categories across all splits.
 VESSEL_RARE_POSITIVE_COUNTS = {'Crucible': 1, 'Dialysis bag': 3, 'Rotor insert': 1}
 
 
@@ -44,7 +43,6 @@ def result(value, rule, normalized_text, review_reason=''):
 
 def nested_vessels(s):
     # A PTFE liner in a steel shell is a normal lined vessel, not two recipes.
-    # Microwave hardware/heater blocks are not a second reaction container.
     s = re.sub(r'\b(?:in|within)\s+(?:a\s+)?(?:ht |microwave )?reactor block\b.*', '', s)
     s = re.sub(r'\b(?:in|within)\s+(?:a\s+)?microwave reactor\b.*', '', s)
     s = re.sub(r'\bin\s+(?:a\s+)?(?:preheated\s+)?oven\b.*', '', s)

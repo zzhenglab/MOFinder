@@ -6,7 +6,6 @@ def clean(input_path, output_path, *, report_limit=50):
     input_path, output_path = Path(input_path), Path(output_path)
     in_path = IN = IN_PATH = INOUT = input_path
     out_path = OUT = OUT_PATH = output_path
-    # Metal precursor normalization and pruning
     import pandas as pd, numpy as np, re
     from fractions import Fraction
     from math import gcd
@@ -293,7 +292,7 @@ def clean(input_path, output_path, *, report_limit=50):
         toks = [t for t in toks if not re.fullmatch(r"\(*[IVXivx]+\)*", t)]
         return toks[0] if toks else None
 
-    # Explicit formula and precursor mappings
+    # Precursor aliases
     TEXT_SNAPS = {
         "zirconium acetylacetonate":"Zr(acac)4",
         "zirconium dichloride oxide octahydrate":"ZrOCl2·8H2O",
@@ -301,7 +300,6 @@ def clean(input_path, output_path, *, report_limit=50):
         "zirconium tetrachloride (anhydrous":"ZrCl4",
         "zirconium tetrachloride":"ZrCl4",
         "zirconyl chloride":"ZrOCl2",
-        # Additional precursor synonyms
         "zirconyl chloride octahydrate":"ZrOCl2·8H2O",
         "zirconyl nitrate":"ZrO(NO3)2",
         "zirconyl nitrate hexahydrate":"ZrO(NO3)2·6H2O",
@@ -315,7 +313,6 @@ def clean(input_path, output_path, *, report_limit=50):
         "iron metal":"Fe",
         "nickel acetylacetonate":"Ni(acac)2",
         "nickel dichloride hexahydrate":"NiCl2·6H2O",
-        # Additional named precursor forms
         "aluminum":"Al","aluminium":"Al","calcium":"Ca",
         "aluminum isopropoxide":"Al(OiPr)3","aluminium isopropoxide":"Al(OiPr)3",
         "bismuth nitrate(iii) pentahydrate":"Bi(NO3)3·5H2O",
@@ -419,21 +416,19 @@ def clean(input_path, output_path, *, report_limit=50):
         if re.fullmatch(r"\(*[IVXivx]+\)*", s): s = ""
         return s
 
-    # ---------- run ----------
     df = pd.read_csv(IN, dtype=str)
 
-    # ---------- amount cleanup and inference ----------
+    # Amounts and units
     for c in ["metal_1_amount_text", "metal_1_amount_value", "metal_1_amount_unit"]:
         if c not in df.columns:
             df[c] = ""
 
-    # 1) drop rows where all three are empty
     all_three_empty = (~df["metal_1_amount_text"].apply(is_filled)) & \
                       (~df["metal_1_amount_value"].apply(is_filled)) & \
                       (~df["metal_1_amount_unit"].apply(is_filled))
     df = df[~all_three_empty].copy()
 
-    # 2) Always prefer explicit mol information from the text, even if mg/g are present
+    # Reported molar amounts take precedence.
     def grab_num_unit_from_text(s):
         t = str(s)
         hits = list(re.finditer(r"(\d+(?:\.\d+)?)\s*(umol|μmol|µmol|mmol|mol)\b", t, flags=re.I))
@@ -453,12 +448,10 @@ def clean(input_path, output_path, *, report_limit=50):
     df.loc[text_mask, "metal_1_amount_value"] = nums[text_mask]
     df.loc[text_mask, "metal_1_amount_unit"]  = units[text_mask]
 
-    # ---------- overwrite normalized metals ----------
     for col in ["metal_1","metal_2","metal_3"]:
         if col in df.columns:
             df[col] = df[col].astype(str).apply(normalize_entry)
 
-    # ---------- unit conversion to mmol when possible ----------
     from .formula import molar_mass
 
     unparsed_formulas = set()
@@ -507,7 +500,7 @@ def clean(input_path, output_path, *, report_limit=50):
         df.loc[mask_conv, "metal_1_amount_unit"]  = conv_results[mask_conv].apply(lambda x: x[1])
 
 
-    # ---------- drop rows if any metal column contains framework/BTC/Zn-EG/acid/salt ----------
+    # Precursor filters
     def row_should_drop(row):
         for c in ["metal_1","metal_2","metal_3"]:
             if c not in row: continue
@@ -522,18 +515,15 @@ def clean(input_path, output_path, *, report_limit=50):
     dropped0 = int(drop_mask0.sum())
     df = df[~drop_mask0].copy()
 
-    # 1) drop if metal_1 is NaN or empty
     drop_mask_nan = ~df["metal_1"].apply(is_filled)
     dropped_nan = int(drop_mask_nan.sum())
     df = df[~drop_mask_nan].copy()
 
-    # 2) drop if metal_1 non-compliant
     noncomp_m1_vals = set(v.strip() for v in df["metal_1"].astype(str) if v.strip() and not COMPLIANT.fullmatch(v.strip()))
     drop_mask_nc = df["metal_1"].astype(str).str.strip().isin(noncomp_m1_vals)
     dropped_nc = int(drop_mask_nc.sum())
     df = df[~drop_mask_nc].copy()
 
-    # 3) drop if metal_1 value occurs once and length ≤ 10 and has no '(' or ')'
     m1_clean = df["metal_1"].astype(str).str.strip()
     counts = m1_clean.value_counts()
     singles = set(counts[counts==1].index)
@@ -546,23 +536,19 @@ def clean(input_path, output_path, *, report_limit=50):
     dropped_unique = int(drop_mask_unique.sum())
     df = df[~drop_mask_unique].copy()
 
-    # ---------- final filter on amount fields before save ----------
     bad_unit = (~df["metal_1_amount_unit"].apply(is_filled)) | (df["metal_1_amount_unit"].isin(["mL","mM"]))
     text_has_keys = df["metal_1_amount_text"].astype(str).str.contains(r"\beq\b|\bmolar\b|\bratio\b|:", case=False, na=False)
     df = df[~(bad_unit & ~text_has_keys)].copy()
 
-    # save
     df = df.fillna("")
     df.to_csv(OUT, index=False, encoding="utf-8-sig")
 
-    # stats
     print(f"Dropped framework/BTC/Zn-EG/acid/salt rows: {dropped0}")
     print(f"Dropped metal_1 NaN/empty rows: {dropped_nan}")
     print(f"Dropped metal_1 non-compliant rows: {dropped_nc}")
     print(f"Dropped metal_1 unique-short-no-paren rows: {dropped_unique}")
     print(f"Rows left: {len(df)}")
 
-    # metal_1 stats
     m1 = df["metal_1"].astype(str).str.strip()
     m1 = m1[m1!=""]
     uniq = m1.nunique()

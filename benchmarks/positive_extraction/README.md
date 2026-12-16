@@ -13,7 +13,6 @@ field types, with names and amounts reported separately.
 Accepted alternatives use ` | `; `not reported` accepts an empty value.
 
 The [model raw output CSV](../../data/processed_data/positive_extraction_200.csv)
-contains 913 model extraction records for the same publications. File hashes
-are recorded in [data/manifest.json](../../data/manifest.json).
+contains 913 model extraction records for the same publications.
 See the [evaluation guide](../../docs/positive_extraction.md#benchmark-evaluation)
 for commands and metric definitions.

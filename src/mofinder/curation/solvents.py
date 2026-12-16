@@ -6,9 +6,6 @@ def clean(input_path, output_path):
     input_path, output_path = Path(input_path), Path(output_path)
     in_path = IN = IN_PATH = INOUT = input_path
     out_path = OUT = OUT_PATH = output_path
-    # Normalize solvent names and abbreviations with a synonym map, fill solvent_main_ml from the amount
-    # text (sums, ratios, mass via density), and drop rows with no main-solvent information.
-
     import re
     import numpy as np
     import pandas as pd
@@ -20,7 +17,6 @@ def clean(input_path, output_path):
     if not IN_PATH.exists():
         raise FileNotFoundError(f"{IN_PATH.name} not found")
 
-    # ---------------- utilities ----------------
     def print_header(msg):
         print("\n" + "=" * 80)
         print(msg)
@@ -50,8 +46,7 @@ def clean(input_path, output_path):
         except Exception:
             return None
 
-    # ---------------- solvent map ----------------
-    # Canonical solvent keys -> (canonical name, canonical abbr)
+    # Solvent aliases
     SOLVENT_CANON = {
         "water": ("water", "H2O"),
         "ethanol": ("ethanol", "EtOH"),
@@ -67,7 +62,6 @@ def clean(input_path, output_path):
         "n,n-dimethylacetamide": ("N,N-dimethylacetamide", "DMAc"),
     }
 
-    # Normalize a solvent name into a lookup key
     QUAL_WORDS = r"(absolute|anhydrous|dry|extra\s*dry|spectroscopic|hplc|reagent|acs|ultra\s*pure|degassed|deoxygenated|stabilized|saturated|technical|denatured|\d{2,3}\s*%)"
     PARENS_CLEAN = re.compile(r"\([^)]*\)")
     QUAL_TAILS = re.compile(rf"(?:[,;\s-]+{QUAL_WORDS})+$", re.IGNORECASE)
@@ -76,13 +70,10 @@ def clean(input_path, output_path):
         if not is_filled(name):
             return ""
         s = str(name).strip()
-        # remove parenthetical qualifiers like "(absolute)" or "(with 2-MI)" for mapping only
         s = PARENS_CLEAN.sub("", s)
-        # drop qualifier tails and percentages
         s = QUAL_TAILS.sub("", s)
         s = re.sub(r"\s+", " ", s)
         s = s.lower().strip()
-        # common alias expansions
         s = s.replace("ethyl alcohol", "ethanol")
         s = s.replace("methyl alcohol", "methanol")
         s = s.replace("isopropyl alcohol", "isopropanol")
@@ -106,38 +97,24 @@ def clean(input_path, output_path):
             s = "water"
         return s
 
-    # Map many name variants to canonical keys
     NAME_TO_KEY = {
-        # water
         "water": "water", "h2o": "water",
-        # ethanol
         "ethanol": "ethanol", "ethanol absolute": "ethanol", "absolute ethanol": "ethanol",
         "ethanol (absolute)": "ethanol",
         "anhydrous ethanol": "ethanol", "ethanol anhydrous": "ethanol", "95% ethanol": "ethanol",
         "etoh": "ethanol", "denatured ethanol": "ethanol",
-        # methanol
         "methanol": "methanol", "meoh": "methanol", "anhydrous methanol": "methanol",
-        # isopropanol
         "isopropanol": "isopropanol", "ipa": "isopropanol", "iproh": "isopropanol",
-        # acetonitrile
         "acetonitrile": "acetonitrile", "mecn": "acetonitrile", "acn": "acetonitrile",
-        # dmf
         "dimethylformamide": "dimethylformamide", "dmf": "dimethylformamide",
-        # dmso
         "dimethyl sulfoxide": "dimethyl sulfoxide", "dmso": "dimethyl sulfoxide",
-        # nmp
         "n-methyl-2-pyrrolidone": "n-methyl-2-pyrrolidone", "nmp": "n-methyl-2-pyrrolidone",
-        # thf
         "tetrahydrofuran": "tetrahydrofuran", "thf": "tetrahydrofuran",
-        # toluene
         "toluene": "toluene", "phme": "toluene",
-        # acetone
         "acetone": "acetone",
-        # dma c
         "n,n-dimethylacetamide": "n,n-dimethylacetamide", "dmac": "n,n-dimethylacetamide", "dmac.": "n,n-dimethylacetamide",
     }
 
-    # Abbreviation to canonical keys
     ABBR_TO_KEY = {
         "H2O": "water",
         "ETOH": "ethanol",
@@ -167,10 +144,8 @@ def clean(input_path, output_path):
         # H2O takes precedence over a conflicting solvent name
         if a.upper() == "H2O":
             return "water", "H2O"
-        # Otherwise return cleaned name and unchanged abbr
         return (str(name).strip() if is_filled(name) else ""), a
 
-    # Tokens to recognize mL near the main solvent
     def tokens_for_abbr(abbr: str):
         a = (abbr or "").strip().upper()
         if a == "H2O":
@@ -209,10 +184,9 @@ def clean(input_path, output_path):
             return None
         return re.compile(rf"(?<![A-Za-z0-9])(?:{'|'.join(toks)})(?![A-Za-z0-9])", re.IGNORECASE)
 
-    # densities for mass -> volume
     DENSITY_BY_ABBR = {"H2O": 1.0, "ETOH": 0.789, "DMF": 0.944}  # g/mL
 
-    # ---------------- volume parsing helpers ----------------
+    # Volume parsing
     ML_NUM = r"(\d+(?:\.\d+)?(?:/\d+)?)"
     ML_PAT = re.compile(rf"{ML_NUM}\s*mL", re.IGNORECASE)
 
@@ -226,7 +200,6 @@ def clean(input_path, output_path):
         s = str(text) or ""
         total = 0.0
         used = set()
-        # pattern: number mL followed by solvent token within nearby context
         for m in re.finditer(rf"{ML_NUM}\s*mL", s, re.IGNORECASE):
             num = parse_num(m.group(1))
             if num is None:
@@ -237,7 +210,6 @@ def clean(input_path, output_path):
                 if rng not in used:
                     used.add(rng)
                     total += num
-        # token first then number mL
         for m in tok.finditer(s):
             seg = s[m.end(): m.end() + 40]
             m2 = re.search(rf"{ML_NUM}\s*mL", seg, re.IGNORECASE)
@@ -318,7 +290,6 @@ def clean(input_path, output_path):
         if tok is None:
             return None
         grams = None
-        # num g then token
         for m in re.finditer(rf"{ML_NUM}\s*(g|mg)\b", s, re.IGNORECASE):
             n = parse_num(m.group(1))
             unit = m.group(2).lower()
@@ -329,7 +300,6 @@ def clean(input_path, output_path):
                 grams = n / 1000.0 if unit == "mg" else n
                 break
         if grams is None:
-            # token then num g
             for m in tok.finditer(s):
                 seg = s[m.end(): m.end() + 40]
                 m2 = re.search(rf"{ML_NUM}\s*(g|mg)\b", seg, re.IGNORECASE)
@@ -348,10 +318,8 @@ def clean(input_path, output_path):
             return grams / rho
         return None
 
-    # ---------------- run ----------------
     df = pd.read_csv(IN_PATH, dtype=str, encoding="utf-8")
 
-    # Ensure columns
     for c in ["solvent_main", "solvent_main_abbr", "solvent_main_amount_text", "solvent_main_ml"]:
         if c not in df.columns:
             df[c] = ""
@@ -362,7 +330,6 @@ def clean(input_path, output_path):
     print_header(f"Loaded {IN_PATH.name}")
     print(f"Rows total: {len(df)}")
 
-    # ---------------- apply solvent map first (so parsing can use canonical abbr) ----------------
     print_header("Solvent mapping to canonical names and abbreviations")
 
     def _apply_map_pair(df, name_col, abbr_col):
@@ -384,7 +351,7 @@ def clean(input_path, output_path):
     _apply_map_pair(df, "solvent_main", "solvent_main_abbr")
     _apply_map_pair(df, "solvent_secondary", "solvent_secondary_abbr")
 
-    # ---------------- fill solvent_main_ml ----------------
+    # Try volume estimates in priority order.
     empty_ml = ~filled_series(df["solvent_main_ml"])
     rows_to_process = df[empty_ml].index
 
@@ -396,35 +363,30 @@ def clean(input_path, output_path):
         if not is_filled(text):
             continue
 
-        # 1) plus-case with mixture share replacement
         val = parse_plus_sum_smart(text, abbr)
         if val is not None and val > 0:
             df.at[idx, "solvent_main_ml"] = f"{float(val):.6g}"
             cnt_plus += 1
             continue
 
-        # 2) ratio allocation with total volume
         val = parse_ratio_total_allocation(text, abbr)
         if val > 0:
             df.at[idx, "solvent_main_ml"] = f"{float(val):.6g}"
             cnt_ratio += 1
             continue
 
-        # 3) explicit amounts tied to main solvent token
         val = find_ml_near_abbr(text, abbr)
         if val > 0:
             df.at[idx, "solvent_main_ml"] = f"{float(val):.6g}"
             cnt_token_ml += 1
             continue
 
-        # 4) parenthetical mixture share even without '+'
         share, _tot = parse_parenthetical_mixture_shares(text, abbr)
         if share > 0:
             df.at[idx, "solvent_main_ml"] = f"{float(share):.6g}"
             cnt_token_ml += 1
             continue
 
-        # 5) mass to mL conversion if abbr in known densities
         grams = find_mass_grams_near_abbr(text, abbr)
         vol = grams_to_mL(grams, abbr)
         if vol and vol > 0:
@@ -432,7 +394,6 @@ def clean(input_path, output_path):
             cnt_mass += 1
             continue
 
-        # 6) Allow up to 15 nonnumeric characters between H2O and an explicit mL amount.
         if (abbr or "").upper() == "H2O":
             m = re.search(rf"(?:H2O[^\d]{{0,15}}{ML_NUM}\s*mL)|({ML_NUM}\s*mL[^\d]{{0,15}}H2O)", str(text), re.IGNORECASE)
             if m:
@@ -453,7 +414,6 @@ def clean(input_path, output_path):
     print(f"From mass conversion: {cnt_mass}")
     print(f"From H2O fallback: {cnt_h2o_strict}")
 
-    # ---------------- final drop ----------------
     print_header("Final drop of rows with empty solvent fields")
     all_blank = (
         ~filled_series(df["solvent_main_abbr"])
@@ -464,14 +424,12 @@ def clean(input_path, output_path):
     df = df[~all_blank].copy()
     print(f"Rows left: {len(df)}")
 
-    # ---------------- top 10 solvent_main ----------------
     print_header("Top 10 solvent_main")
     series = df["solvent_main"].astype(str).str.strip()
     series = series[series != ""]
     vc = series.value_counts().head(10)
     print("None" if len(vc) == 0 else vc.to_string())
 
-    # ---------------- save ----------------
     df = df.fillna("")
     df.to_csv(OUT_PATH, index=False, encoding="utf-8-sig")
     print_header(f"Wrote processed CSV to {OUT_PATH.name}")

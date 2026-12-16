@@ -90,8 +90,7 @@ class DemoRun:
             source_code = path.suffix == ".py"
             contents = None
             if path.is_file():
-                # Git may check out Python with CRLF on Windows; identify its code
-                # with normalized line endings while preserving raw dataset hashes.
+                # Normalize Python line endings across platforms.
                 contents = path.read_text(encoding="utf-8").encode("utf-8") if source_code else path.read_bytes()
             self.input_records[name] = {
                 "path": self.reference(path), "hash_format": "utf-8-lf" if source_code else "bytes",

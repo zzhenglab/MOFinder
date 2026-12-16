@@ -1,6 +1,6 @@
 # Experiment configurations
 
-`abstract_triage.json` records the settings used by the Python screening command. Each run writes its effective settings and input hashes to a manifest.
+`abstract_triage.json` records the settings used by the Python screening command.
 
 | Setting | Purpose |
 | --- | --- |
@@ -57,7 +57,7 @@ without opening a browser. See the [literature retrieval guide](../docs/literatu
 | `dataset_preparation_process_enrich.json` | Prepare the eleven-field version: original eight inputs plus vessel type, vessel capacity, and agitation |
 | `dataset_preparation_process_enrich_9field.json` | Preserve the same train/holdout records and add only three-state `stirring` with a nine-field prompt |
 
-Paths are resolved from `project_root`. The default dataset configuration reads `data/processed_data/` and writes to `results/datasets/conditions/`. The curation-output alternative writes to `results/datasets/curated_conditions/`. Bundled final JSONL files are in `data/processed_data_json/`. For publication-specific linker prime restoration, [generate a corrected CSV from the current source](../docs/curation.md#publication-specific-prime-restoration) and select it in a local dataset configuration with a separate output directory. Use a separate local configuration for a small live extraction run. The [workflow guide](../docs/workflow.md) explains stage order and required inputs.
+Paths are relative to `project_root`. See [dataset preparation](../docs/datasets.md) for input and output options and the [workflow guide](../docs/workflow.md) for stage order.
 
 ## Model evaluation settings
 

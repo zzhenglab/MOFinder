@@ -7,7 +7,7 @@ python -m pip install -e ".[evaluation]"
 python -m mofinder.evaluation.holdout validate --config configs/holdout_evaluation.json
 ```
 
-`validate` checks messages, reference labels, and file hashes without creating files or making API calls. The input is `data/processed_data_json/holdout.jsonl`. The paired training set at `data/processed_data_json/train.jsonl` is recorded for provenance. It is not sent to an evaluation model.
+`validate` checks the [holdout](../data/processed_data_json/holdout.jsonl) locally without writing files or calling an API. The training set stays local.
 
 ## Models and execution
 
@@ -38,7 +38,7 @@ Each model writes three files under `results/evaluation/holdout/`:
 | File | Contents |
 | --- | --- |
 | `<output_name>.csv` | Reference and predicted labels, raw model text, aligned token probabilities, latency, and request status |
-| `<output_name>.manifest.json` | Model, input hashes, request settings, parsing protocol, and total reference count |
+| `<output_name>.manifest.json` | Model, inputs, request settings, and reference count |
 | `<output_name>.metrics.json` | Complete saved-row metrics and coverage |
 
 A single writer saves each completed request, so completed results remain available after interruption. Repeating a run skips all recorded indices, including recorded failures, as in the source notebook. Changed input files, model IDs, or request settings require a new output name. Existing CSV rows are also checked against the model, reference label, and exact system/user input before reuse. A CSV without its run manifest remains available for offline analysis but cannot be resumed because its original request settings cannot be verified.

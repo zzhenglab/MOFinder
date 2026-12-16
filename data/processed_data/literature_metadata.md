@@ -1,6 +1,6 @@
 # Literature metadata
 
-`literature_metadata.csv` selects the six fields used by abstract screening from the literature bibliography workbook. It preserves 13,773 source rows representing 13,770 papers, counted by normalized unique DOI, together with their order and selected cell text. Additional author/contact columns are not part of this screening input. The manifest records a descriptive source identifier and the workbook's SHA-256 hash.
+[literature_metadata.csv](literature_metadata.csv) contains six screening fields for 13,770 papers across 13,773 rows.
 
 | Field | Role |
 | --- | --- |
@@ -11,7 +11,7 @@
 | Keywords Plus | Prompt input |
 | Abstract | Prompt input; required to schedule screening |
 
-The file contains 13,770 normalized unique DOIs. Three groups have conflicting bibliography text:
+Three DOIs have conflicting entries.
 
 | DOI | Conflicting fields |
 | --- | --- |
@@ -21,8 +21,6 @@ The file contains 13,770 normalized unique DOIs. Three groups have conflicting b
 
 All are outside the 478-paper reference, so the default benchmark scope is unaffected. Whole-corpus screening stops with a duplicate-conflict error until these records are reconciled.
 
-[`data/manifest.json`](../manifest.json) records the source filename, source hash, output hash, row counts, and transformation.
-
 ## Publication years
 
-`publication_years.csv` exports `DOI` and `Publication Year` from the same bibliography workbook, preserving all 13,773 source rows for the same 13,770 papers. It is a separate input for dataset preparation; the six-field triage export remains unchanged. There are no missing years in this export. Checksums and source identity are in `data/manifest.json`. Dataset preparation resolves duplicate DOI years using its documented modal-year rule.
+[publication_years.csv](publication_years.csv) pairs each DOI with its publication year for [dataset preparation](../../docs/datasets.md). The [data inventory](../manifest.json) lists both exports.

@@ -234,7 +234,6 @@ def prepare_process_enrich(settings):
                     source = sources[source_id]
                     enriched = dict(conditions)
                     enriched.update(process[source_id])
-                    # Retain all record structure and original message metadata.
                     record["messages"][0]["content"] = prompt
                     record["messages"][1]["content"] = json.dumps(enriched, ensure_ascii=False, allow_nan=False)
                     out.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")

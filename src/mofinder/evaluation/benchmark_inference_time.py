@@ -21,10 +21,9 @@ add calls. No Batch jobs or million-call runs are submitted.
 
 Local mode targets the released GPT-oss-MOF Harmony/P/N scoring protocol on
 an already-running llama.cpp server, with N=45/P=47 checked by its tokenizer.
-It does not download a model, start/restart a server or clear caches. Supply
---local-model-file to hash and verify the loaded GGUF. Local results therefore
-describe the supplied server/cache lifecycle, not automatically the cold-panel
-startup protocol used in the paper. Tokenization and scoring are both timed.
+It does not download a model, start/restart a server or clear caches. Use
+--local-model-file to verify the loaded GGUF. Timing includes tokenization
+and scoring on the running server, with its current cache state.
 
 Reference interfaces:
 https://developers.openai.com/api/docs/libraries
@@ -515,7 +514,7 @@ def parser():
     result.add_argument("--timeout", type=float, default=1200, help="Timeout seconds per HTTP attempt.")
     result.add_argument("--ft-model", default=DEFAULT_FT, help="Exact fine-tuned model ID accessible to your API account.")
     result.add_argument("--local-url", help="Already-running local llama.cpp HTTP server; loopback only.")
-    result.add_argument("--local-model-file", type=Path, help="Optional loaded GGUF to verify and hash outside timing.")
+    result.add_argument("--local-model-file", type=Path, help="Verify the loaded GGUF before timing.")
     result.add_argument("--local-date", default="2026-09-26", help="Pinned release prompt date; explicitly recorded.")
     result.add_argument("--local-context", type=int, default=2048)
     return result
@@ -585,7 +584,7 @@ def main(argv=None):
                     "cache_prompt": True, "n_probs_schedule": list(LOCAL_N_PROBS),
                     "server_restart_or_cache_clear": False, "system_prompt": LOCAL_SYSTEM_PROMPT,
                     "model_file_verification_requested": bool(args.local_model_file),
-                    "note": "Existing server; local preflight/hash excluded. Tokenization/scoring timed. No checkpoint identity guarantee without the user-supplied GGUF; hash records identity but does not certify its publisher."}}
+                    "note": "Timing covers tokenization and scoring on the running server. Checkpoint verification requires the local GGUF and does not certify its publisher."}}
     try:
         try:
             manifest["sdk_version"] = importlib.metadata.version("openai")

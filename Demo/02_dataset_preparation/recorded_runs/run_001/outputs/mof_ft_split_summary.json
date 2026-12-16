@@ -260,28 +260,22 @@
     },
     "files": {
       "positive_csv": {
-        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\processed_positive.csv",
-        "sha256": "5a0fb659694a8f70faf6f4249aa1449a5eb0c2b27ac61c10e4dc792b2359e77a"
+        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\processed_positive.csv"
       },
       "negative_csv": {
-        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\processed_negative.csv",
-        "sha256": "8227b2fa97c3da7fe168ed0af941d5ef131237901ba9e64cec009925edf89fec"
+        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\processed_negative.csv"
       },
       "metadata_file": {
-        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\publication_years.csv",
-        "sha256": "0859868a3baf40e12afddce02471132cd39599436be1134676be4477e51beb63"
+        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\publication_years.csv"
       },
       "prompt_file": {
-        "path": "MOFinder\\prompts\\training\\reaction_prediction.txt",
-        "sha256": "26dec7168e91ad13cb39dfb5e9782ac26f5b8fc0bcfc9e19fd239c8c61c435e6"
+        "path": "MOFinder\\prompts\\training\\reaction_prediction.txt"
       },
       "forced_questions_file": {
-        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\forced_questions.json",
-        "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        "path": "MOFinder\\Demo\\02_dataset_preparation\\input\\forced_questions.json"
       },
       "config_file": {
-        "path": "MOFinder\\Demo\\02_dataset_preparation\\config.json",
-        "sha256": "7588f6de2014f882eb25ad07924a3956cdf4f6d8ee20a2d4d8aa32bc187d9234"
+        "path": "MOFinder\\Demo\\02_dataset_preparation\\config.json"
       }
     },
     "versions": {

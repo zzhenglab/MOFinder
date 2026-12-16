@@ -30,7 +30,7 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
         s = str(x).strip()
         return s != "" and s.lower() not in {"nan", "none"}
 
-    # ---------------- manual maps and special cases ----------------
+    # Linker aliases
     LINKER_MAP = {
         "1,4-dicarboxybenzene": "terephthalic acid",
         "benzene-1,4-dicarboxylate": "terephthalic acid",
@@ -83,7 +83,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
 
     SPECIAL_DROP_SET = {normalize_spaces_for_match(x) for x in SPECIAL_DROP_RAW}
 
-    # ---------------- compile patterns ----------------
     PAT_HNUM_SHORT = re.compile(r"^H\d+[A-Za-z0-9\-]{0,7}$", re.IGNORECASE)
     PAT_PAREN_H_START = re.compile(r"^\(\s*H", re.IGNORECASE)
     PAT_L_SHORT = re.compile(r"^L(\d{0,2})$", re.IGNORECASE)
@@ -114,7 +113,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
             return s, True, "L_short"
         return s, False, "kept"
 
-    # ---------------- run ----------------
     if not IN_PATH.exists():
         raise FileNotFoundError(f"{IN_PATH.name} not found")
 
@@ -126,12 +124,10 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
     print_header(f"Loaded {IN_PATH.name}")
     print(f"Rows total: {len(df)}")
 
-    # Ensure amount columns exist
     for c in ["linker_1_amount_text", "linker_1_amount_value", "linker_1_amount_unit"]:
         if c not in df.columns:
             df[c] = np.nan
 
-    # 1) Drop rows where all three amount columns are empty
     amt_empty = (~df["linker_1_amount_text"].apply(is_filled)) & \
                 (~df["linker_1_amount_value"].apply(is_filled)) & \
                 (~df["linker_1_amount_unit"].apply(is_filled))
@@ -140,7 +136,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
     df = df[~amt_empty].copy()
     print(f"Rows left after triple-empty drop: {len(df)}")
 
-    # 2) Apply linker_1 mapping and drop logic
     if "linker_1" not in df.columns:
         df["linker_1"] = ""
 
@@ -167,7 +162,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
     df = df[~drop_mask].copy()
     print(f"Rows left after linker_1 filters: {len(df)}")
 
-    # 3) Summaries for linker_1
     print_header("linker_1 summaries")
     series = df["linker_1"].astype(str).str.strip()
     series = series[series != ""]
@@ -179,7 +173,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
 
     unique_vals = sorted(series.unique(), key=lambda x: x.lower())
 
-    # 4) Unique-linker check for non-mmol or non-mol amount units
     print_header("Unique linker_1 with units not mmol or mol")
     unit_series = df.get("linker_1_amount_unit", pd.Series(index=df.index, dtype=str)).astype(str).str.strip().str.lower()
     not_mmol_mol = unit_series.notna() & (unit_series != "") & ~(unit_series.isin({"mmol", "mol"}))
@@ -197,14 +190,13 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
         print("\nNon-mmol/mol unit frequency:")
         print(unit_counts.to_string())
 
-    # ---------------- 5) Unit conversions using "linker and mw.csv" ----------------
+    # Unit conversion
     print_header('Converting units using "linker and mw.csv"')
 
 
     mw_map = {}
     if MW_PATH.exists():
         mw_df = pd.read_csv(MW_PATH, header=None, names=["linker_name", "mw"], dtype=str, encoding="utf-8")
-        # build case-insensitive map
         for _, row in mw_df.iterrows():
             name = str(row["linker_name"]).strip()
             try:
@@ -232,13 +224,11 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
         unit_lower = unit.lower()
         val = to_float_safe(row.get("linker_1_amount_value", ""))
         if val is None:
-            return  # cannot convert non numeric
+            return
 
-        # eq or equiv: leave as is
         if "equiv" in unit_lower or unit_lower == "eq":
             return
 
-        # μmol or µmol or umol -> mmol
         if unit_lower in {"μmol", "µmol", "umol"}:
             new_val = val / 1000.0
             df.at[idx, "linker_1_amount_value"] = f"{new_val:.6g}"
@@ -246,7 +236,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
             conv_counts["umol_to_mmol"] += 1
             return
 
-        # mol -> mmol
         if unit_lower == "mol":
             new_val = val * 1000.0
             df.at[idx, "linker_1_amount_value"] = f"{new_val:.6g}"
@@ -254,7 +243,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
             conv_counts["mol_to_mmol"] += 1
             return
 
-        # mg or g -> need MW
         lk = str(row.get("linker_1", "")).strip().lower()
         mw = mw_map.get(lk)
         if unit_lower in {"mg", "milligram", "milligrams"} and mw:
@@ -270,7 +258,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
             df.at[idx, "linker_1_amount_unit"] = "mmol"
             conv_counts["g_to_mmol"] += 1
             return
-        # otherwise leave unchanged
 
     for idx, row in df.iterrows():
         convert_row(idx, row)
@@ -279,14 +266,13 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
     for k, v in conv_counts.items():
         print(f"{k}: {v}")
 
-    # Mass values without a molecular weight remain unconverted and are filtered below.
+    # Unresolved masses fail the unit filter.
     mass_units = df["linker_1_amount_unit"].astype(str).str.strip().str.lower().isin(
         {"mg", "milligram", "milligrams", "g", "gram", "grams"}
     )
     missing_weight = ~df["linker_1"].astype(str).str.strip().str.lower().isin(mw_map)
     print(f"Mass-unit records without a molecular weight: {int((mass_units & missing_weight).sum())}")
 
-    # ---------------- 6) Final drop: keep only mmol or eq-type ----------------
     print_header("Final filtering to keep only mmol or eq-type units")
     unit_series_after = df["linker_1_amount_unit"].astype(str).str.strip().str.lower()
     keep_mask = (unit_series_after == "mmol") | (unit_series_after.str.contains("equiv")) | (unit_series_after == "eq")
@@ -295,7 +281,6 @@ def clean_positive(input_path, output_path, *, linker_mw_path, linker_prime_corr
     print(f"Dropped rows for non-allowed units: {dropped_final}")
     print(f"Rows left after final unit filter: {len(df)}")
 
-    # Save
     df = df.fillna("")
     df.to_csv(OUT_PATH, index=False, encoding="utf-8-sig")
     print_header(f"Wrote processed CSV to {OUT_PATH.name}")
@@ -332,7 +317,7 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
         s = str(x).strip()
         return s != "" and s.lower() not in {"nan", "none"}
 
-    # ---------------- manual maps and special cases ----------------
+    # Linker aliases
     LINKER_MAP = {
         "d-h2cam": "D-camphoric acid",
         "h3btb": "1,3,5-Tris(4-carboxyphenyl)benzene",
@@ -366,7 +351,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
 
     SPECIAL_DROP_SET = {normalize_spaces_for_match(x) for x in SPECIAL_DROP_RAW}
 
-    # ---------------- compile patterns ----------------
     PAT_HNUM_SHORT = re.compile(r"^H\d+[A-Za-z0-9\-]{0,7}$", re.IGNORECASE)
     PAT_PAREN_H_START = re.compile(r"^\(\s*H", re.IGNORECASE)
     PAT_L_SHORT = re.compile(r"^L(\d{0,2})$", re.IGNORECASE)
@@ -397,7 +381,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
             return s, True, "L_short"
         return s, False, "kept"
 
-    # ---------------- run ----------------
     if not IN_PATH.exists():
         raise FileNotFoundError(f"{IN_PATH.name} not found")
 
@@ -409,12 +392,10 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     print_header(f"Loaded {IN_PATH.name}")
     print(f"Rows total: {len(df)}")
 
-    # Ensure amount columns exist
     for c in ["linker_1_amount_text", "linker_1_amount_value", "linker_1_amount_unit"]:
         if c not in df.columns:
             df[c] = np.nan
 
-    # 1) Drop rows where all three amount columns are empty
     amt_empty = (~df["linker_1_amount_text"].apply(is_filled)) & \
                 (~df["linker_1_amount_value"].apply(is_filled)) & \
                 (~df["linker_1_amount_unit"].apply(is_filled))
@@ -423,7 +404,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     df = df[~amt_empty].copy()
     print(f"Rows left after triple-empty drop: {len(df)}")
 
-    # 2) Apply linker_1 mapping and drop logic
     if "linker_1" not in df.columns:
         df["linker_1"] = ""
 
@@ -450,7 +430,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     df = df[~drop_mask].copy()
     print(f"Rows left after linker_1 filters: {len(df)}")
 
-    # 3) Summaries for linker_1
     print_header("linker_1 summaries")
     series = df["linker_1"].astype(str).str.strip()
     series = series[series != ""]
@@ -465,7 +444,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     print("All unique linker_1 values:")
     print("None" if len(unique_vals) == 0 else ", ".join(unique_vals))
 
-    # 4) Unique-linker check for non-mmol or non-mol amount units
     print_header("Unique linker_1 with units not mmol or mol")
     unit_series = df.get("linker_1_amount_unit", pd.Series(index=df.index, dtype=str)).astype(str).str.strip().str.lower()
     not_mmol_mol = unit_series.notna() & (unit_series != "") & ~(unit_series.isin({"mmol", "mol"}))
@@ -489,14 +467,13 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
         print("\nNon-mmol/mol unit frequency:")
         print(unit_counts.to_string())
 
-    # ---------------- 5) Unit conversions using "linker and mw.csv" ----------------
+    # Unit conversion
     print_header('Converting units using "linker and mw.csv"')
 
 
     mw_map = {}
     if MW_PATH.exists():
         mw_df = pd.read_csv(MW_PATH, header=None, names=["linker_name", "mw"], dtype=str, encoding="utf-8")
-        # build case-insensitive map
         for _, row in mw_df.iterrows():
             name = str(row["linker_name"]).strip()
             try:
@@ -524,13 +501,11 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
         unit_lower = unit.lower()
         val = to_float_safe(row.get("linker_1_amount_value", ""))
         if val is None:
-            return  # cannot convert non numeric
+            return
 
-        # eq or equiv: leave as is
         if "equiv" in unit_lower or unit_lower == "eq":
             return
 
-        # μmol or µmol or umol -> mmol
         if unit_lower in {"μmol", "µmol", "umol"}:
             new_val = val / 1000.0
             df.at[idx, "linker_1_amount_value"] = f"{new_val:.6g}"
@@ -538,7 +513,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
             conv_counts["umol_to_mmol"] += 1
             return
 
-        # mol -> mmol
         if unit_lower == "mol":
             new_val = val * 1000.0
             df.at[idx, "linker_1_amount_value"] = f"{new_val:.6g}"
@@ -546,7 +520,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
             conv_counts["mol_to_mmol"] += 1
             return
 
-        # mg or g -> need MW
         lk = str(row.get("linker_1", "")).strip().lower()
         mw = mw_map.get(lk)
         if unit_lower in {"mg", "milligram", "milligrams"} and mw:
@@ -562,7 +535,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
             df.at[idx, "linker_1_amount_unit"] = "mmol"
             conv_counts["g_to_mmol"] += 1
             return
-        # otherwise leave unchanged
 
     for idx, row in df.iterrows():
         convert_row(idx, row)
@@ -571,14 +543,13 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     for k, v in conv_counts.items():
         print(f"{k}: {v}")
 
-    # Mass values without a molecular weight remain unconverted and are filtered below.
+    # Unresolved masses fail the unit filter.
     mass_units = df["linker_1_amount_unit"].astype(str).str.strip().str.lower().isin(
         {"mg", "milligram", "milligrams", "g", "gram", "grams"}
     )
     missing_weight = ~df["linker_1"].astype(str).str.strip().str.lower().isin(mw_map)
     print(f"Mass-unit records without a molecular weight: {int((mass_units & missing_weight).sum())}")
 
-    # ---------------- 6) Final drop: keep only mmol or eq-type ----------------
     print_header("Final filtering to keep only mmol or eq-type units")
     unit_series_after = df["linker_1_amount_unit"].astype(str).str.strip().str.lower()
     keep_mask = (unit_series_after == "mmol") | (unit_series_after.str.contains("equiv")) | (unit_series_after == "eq")
@@ -587,7 +558,6 @@ def clean_negative(input_path, output_path, *, linker_mw_path, linker_prime_corr
     print(f"Dropped rows for non-allowed units: {dropped_final}")
     print(f"Rows left after final unit filter: {len(df)}")
 
-    # Save
     df = df.fillna("")
     df.to_csv(OUT_PATH, index=False, encoding="utf-8-sig")
     print_header(f"Wrote processed CSV to {OUT_PATH.name}")

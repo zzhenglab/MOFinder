@@ -2,9 +2,7 @@
   "files": [
     {
       "path": "data/processed_data/literature_metadata.csv",
-      "source_sha256": "fd7dd1fe93510031fc3d61195744bff4488d1e4c2b7262d404bd172cb27871f3",
       "source_sheet": "Sheet1",
-      "export_sha256": "7105758d0e492d28e4eaa27575b8a00b0a9a94fd46c9c198cdc277869e608ba1",
       "rows": 13773,
       "columns": [
         "DOI",
@@ -14,7 +12,7 @@
         "Keywords Plus",
         "Abstract"
       ],
-      "transformation": "Column selection only; source row order and cell text preserved.",
+      "transformation": "Six screening fields from the bibliography.",
       "normalized_unique_dois": 13770,
       "conflicting_duplicate_dois": [
         "10.1021/acs.chemmater.2c00846",
@@ -27,7 +25,6 @@
     },
     {
       "path": "benchmarks/abstract_triage/ground_truth.xlsx",
-      "sha256": "3bae9f6209f0e47344bb489fbf4da010ab4b9d1d74127684b8ef41065ad46b92",
       "transformation": "Reference worksheet values preserved.",
       "rows": 478,
       "consensus_counts": {
@@ -55,7 +52,7 @@
     },
     {
       "path": "Demo/03_api_data_mining/inputs/",
-      "selection": "Twelve selected human-reference records joined to bibliography metadata by normalized DOI, in the order listed in selected_dois. Metadata and annotations retain their source values.",
+      "selection": "Twelve reference papers with bibliography data.",
       "demo_max_papers": 4,
       "rows": 12,
       "expected_validation": {
@@ -86,35 +83,30 @@
     },
     {
       "path": "data/processed_data/publication_years.csv",
-      "source_sha256": "fd7dd1fe93510031fc3d61195744bff4488d1e4c2b7262d404bd172cb27871f3",
       "source_sheet": "Sheet1",
-      "export_sha256": "a69ed672b2184f23a757bd5b8520e8378e931232ca1d09b63d79858eaa197e57",
       "rows": 13773,
       "columns": [
         "DOI",
         "Publication Year"
       ],
-      "transformation": "Column selection only; source order, DOI values, and publication years preserved. Duplicate DOI handling is defined by the dataset preparation configuration.",
+      "transformation": "DOI and publication year from the bibliography.",
       "source_id": "literature_bibliography",
       "source_description": "Literature bibliography workbook"
     },
     {
       "path": "data/name_SMILES_mappers/name2smiles.json",
-      "sha256": "de42f7ebc31ab2739799d1a9d870ba002bcb43137bc93064dfedc8cfeeb91159",
       "entries": 3308,
       "source_description": "Audited MOF reagent catalog and aliases for released records",
-      "transformation": "Chemical names mapped to their audited SMILES, including aliases used in released corrected records. Identical names across roles collapsed only when their SMILES agree; the positive-record catalog is unchanged. Added same-structure name aliases; original names and chemical graphs retained."
+      "transformation": "Reagent names and aliases mapped to SMILES."
     },
     {
       "path": "data/name_SMILES_mappers/smiles2name.json",
-      "sha256": "f053770dd4408f472757330c754676da9769e4b186153bb7aa25c75fbb79e31c",
       "entries": 3236,
       "source_description": "Audited MOF reagent catalog and aliases for released records",
-      "transformation": "Reverse dictionary generated from name2smiles.json, retaining every chemical name for each exact SMILES. Added same-structure name aliases; original names and chemical graphs retained."
+      "transformation": "Names grouped by SMILES."
     },
     {
       "path": "data/name_SMILES_mappers/reagent_catalog.json",
-      "sha256": "7e2e14144eadf61064b641e9e3ec6802666ccd482d94cdc359f13cecd240381f",
       "rows_by_category": {
         "metal_precursors": 663,
         "organic_linkers": 2160,
@@ -128,7 +120,6 @@
     },
     {
       "path": "data/name_SMILES_mappers/reagent_catalog.xlsx",
-      "sha256": "1452310c71e634a733dc7e5d2fe7fb1fa5ff09c7229da5ed7ee89d9b6be90179",
       "rows_by_sheet": {
         "Metal precursors": 663,
         "Organic linkers": 2160,
@@ -142,8 +133,6 @@
     },
     {
       "path": "data/processed_data/positive_extraction_200.csv",
-      "source_sha256": "77bc9e8e23205ba4d1f4e2fc8e6018e95b6403f6acbc3c8981638df5a38996b3",
-      "export_sha256": "f05f62d6cabd79b883784c2d51dc747ab927e275960a29d222cbcf8a34a8e4a4",
       "rows": 913,
       "columns": [
         "doi",
@@ -232,14 +221,13 @@
       ],
       "normalized_unique_dois": 200,
       "reference": "benchmarks/positive_extraction/ground_truth.xlsx",
-      "transformation": "Row selection by normalized benchmark DOI only; all source cell values, duplicate rows, column order and row order preserved.",
+      "transformation": "Extraction records for the benchmark DOIs.",
       "source_id": "positive_extraction_model_output",
       "source_description": "Positive synthesis extraction output for the 200-paper benchmark",
       "encoding": "utf-8-sig"
     },
     {
       "path": "benchmarks/positive_extraction/ground_truth.xlsx",
-      "sha256": "effdf516e37f12d45f941ae6f81a158009f2d8a223b4804f0c42f580121d0a9b",
       "rows": 1086,
       "publications": 200,
       "sheets": {
@@ -288,7 +276,6 @@
       "matching_metadata": {
         "storage": "workbook custom properties",
         "schema_version": "positive-reference-embedded-v1",
-        "sha256": "8e4f616ed9e5c9ab665fb13ee914edc97fa8dfd64d8825223a2c313c76991a05",
         "rejected_candidates": 24,
         "paired_reference_records": 1086,
         "record_specific_rules": 42
@@ -302,13 +289,6 @@
   },
   "related_manifests": {
     "literature_retrieval_inventories": "data/processed_data/literature_retrieval/manifest.json",
-    "paper_processing_assets": "data/paper_processing_assets/manifest.json",
-    "extraction_examples": "Demo/03_api_data_mining/inputs/extraction/manifest.json",
-    "processed_data": "data/processed_data/manifest.json",
-    "training_and_holdout": "data/processed_data_json/manifest.json",
-    "organic_linker_info": "data/organic_linker_info/manifest.json",
-    "human_mof_quest": "benchmarks/mof_quest/human_manifest.json",
-    "data_curation_demo": "Demo/01_data_curation/input/source_manifest.json",
-    "dataset_preparation_demo": "Demo/02_dataset_preparation/input/source_manifest.json"
+    "human_mof_quest": "benchmarks/mof_quest/human_manifest.json"
   }
 }

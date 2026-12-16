@@ -209,7 +209,6 @@ def extract_logprobs_for_label_responses(
 
     target_item = None
 
-    # First pass: exact chosen label
     for tok in lp_seq:
         t = getattr(tok, "token", "")
         norm = re.sub(r"\s+", "", t).upper()
@@ -217,7 +216,6 @@ def extract_logprobs_for_label_responses(
             target_item = tok
             break
 
-    # Fallback: any P or N
     if target_item is None:
         for tok in lp_seq:
             t = getattr(tok, "token", "")
@@ -288,16 +286,13 @@ def extract_text_from_responses_obj(resp: Any) -> str:
     Extract plain text from a Responses API object.
     Fall back to model_dump() for object layouts without output_text.
     """
-    # 1) Try output_text attribute if it exists and is a string
     text_attr = getattr(resp, "output_text", None)
     if isinstance(text_attr, str) and text_attr.strip():
         return text_attr.strip()
 
     pieces: List[str] = []
 
-    # Helper to pull text from a single output item (object or dict)
     def collect_from_output_item(o: Any):
-        # object-like
         content = getattr(o, "content", None)
         if content is None and isinstance(o, dict):
             content = o.get("content")
@@ -310,13 +305,11 @@ def extract_text_from_responses_obj(resp: Any) -> str:
                 if isinstance(txt, str) and txt.strip():
                     pieces.append(txt.strip())
 
-    # 2) Try resp.output as attribute
     out_attr = getattr(resp, "output", None)
     if isinstance(out_attr, list):
         for o in out_attr:
             collect_from_output_item(o)
 
-    # 3) If still nothing and model_dump exists, parse the dict
     if not pieces and hasattr(resp, "model_dump"):
         data = resp.model_dump()
         out_list = data.get("output") or []
@@ -358,7 +351,6 @@ async def call_model_responses_gpt5(
     effort = (reasoning_effort or "none").lower()
 
 
-    # Pack system prompt + JSON into a single input string
     combined_input = (
         system_text.strip()
         + "\n\nReaction conditions as JSON:\n"
@@ -371,8 +363,7 @@ async def call_model_responses_gpt5(
         try:
             kwargs: Dict[str, Any] = dict(
                 model=model_id,
-                input=combined_input#,
-                #top_p=1,
+                input=combined_input
             )
 
             if effort != "none":
@@ -390,7 +381,6 @@ async def call_model_responses_gpt5(
             last_error = e
             await asyncio.sleep(min(60, 2**attempt))
 
-    # All request attempts failed.
     print(f"[gpt-5 responses] final error for model {model_id}: {display_paths(str(last_error))}")
     return ""
 
@@ -528,7 +518,6 @@ async def evaluate_mof_classifier(
                             )
                             prob_P, prob_N = prob_from_pair(lp_P, lp_N)
                     else:
-                        # Record empty responses and invalid labels.
                         if backend == "chat" and pred_label not in ("P", "N"):
                             error = "no_extra_or_bad_label"
                         if backend == "responses" and not text:
@@ -589,7 +578,6 @@ async def evaluate_mof_classifier(
             df["round"] = rnd
             all_round_rows.extend(df.to_dict("records"))
 
-            # Short tag: last 7 chars of model id
             model_suffix = model_id[-7:] if len(model_id) >= 7 else model_id
             model_tag = sanitize_for_filename(model_suffix)
 
@@ -598,7 +586,6 @@ async def evaluate_mof_classifier(
             else:
                 reason_tag = "reason_none"
 
-            # Round metrics
             m_round = running_metrics(completed)
             round_metrics_list.append(m_round)
 
@@ -611,13 +598,11 @@ async def evaluate_mof_classifier(
         csv_name = f"{base_csv_name}_{model_tag}_{reason_tag}_{rounds}rounds.csv"
         csv_path = out_dir / csv_name
 
-        # Ensure directory exists right before writing
         csv_path.parent.mkdir(parents=True, exist_ok=True)
 
         all_rounds_df.to_csv(str(csv_path), index=False, encoding="utf-8-sig")
         print(f"Wrote all {rounds} rounds for model {model_id} to: {display_path(csv_path)}")
 
-        # Aggregate over rounds
         metric_names = ["accuracy", "precision", "recall", "f1"]
         means: Dict[str, float] = {}
         stds: Dict[str, float] = {}
@@ -747,7 +732,7 @@ def validate_config(config, group=None):
 
 
 async def run_evaluation(config, group=None, *, client=None, output_dir=None):
-    """Run one configured group and save its input hashes and metric summary."""
+    """Run one group and save its metrics and settings."""
     group = group or config["default_group"]
     report = validate_config(config, group)
     selected_report = report["groups"][group]

@@ -85,12 +85,6 @@ def build_package(directory: Path, baseline: Path, output: Path) -> dict:
         "Row counts, order, labels, and all eight original input values and types match the baseline. "
         "The system prompt differs only by its "
         "input-field list.", "",
-        "SHA-256 hashes of the uncompressed JSONL files:", "", "```text",
-    ]
-    for split, report in reports.items():
-        lines.append(f"{report['enriched_sha256']}  {split}_process_enrich.jsonl")
-    lines += [
-        "```", "",
         "[System prompt](https://github.com/zzhenglab/MOFinder/blob/main/prompts/training/reaction_prediction_process_enrich_11field.txt)", "",
         "To reproduce this ZIP from the repository root:", "", "```bash", "python tools/package_process_enrich.py", "```", "",
     ]

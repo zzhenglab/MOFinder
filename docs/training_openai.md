@@ -11,7 +11,7 @@ The GPT-4.1 training workflow uses the OpenAI fine-tuning interface. The setting
 
 Each line is a complete JSON object containing `system`, `user`, and `assistant` messages. The assistant message contains the reference label, `P` or `N`. Upload the `.jsonl` file directly, without converting it to a JSON array.
 
-The system message uses the full [reaction-prediction instructions](../prompts/training/reaction_prediction.txt), shared with dataset preparation, MOF Quest evaluation, and HPC training. Renaming the prompt file preserves its text and the existing training and holdout JSONL bytes.
+The system message uses the full [reaction-prediction instructions](../prompts/training/reaction_prediction.txt), shared with dataset preparation, MOF Quest evaluation, and HPC training.
 
 ## Create the job
 
@@ -32,7 +32,7 @@ Use two epochs for the two-epoch run. For the one-epoch run, change only **Epoch
 
 ## Save the result and evaluate
 
-After the job completes, save the job ID, uploaded file IDs, resolved settings, training metrics, and output model ID alongside the input file hashes. Include the validation-file selection in this record. The output model ID begins with `ft:` and identifies the trained model used for evaluation.
+Save the job ID, training and validation file IDs, settings, metrics, and output model ID. Use the `ft:` model ID for evaluation.
 
 Set this model ID in [holdout_evaluation.json](../configs/holdout_evaluation.json) or the relevant group in [quest_evaluation.json](../configs/quest_evaluation.json), using an account with access to the trained model. Give each evaluation a distinct output name. The [holdout evaluation guide](holdout_evaluation.md) and [22-question evaluation guide](quest_evaluation.md) describe the commands and saved predictions.
 

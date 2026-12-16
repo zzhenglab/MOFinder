@@ -15,9 +15,6 @@ from mofinder.display import display_path, display_paths
 LABEL_POS = "P"
 LABEL_NEG = "N"
 
-# --------------------------
-# Helpers: cleaning/parsing
-# --------------------------
 EMPTY_TOKENS = {
     "", "nan", "none", "null", "na", "n/a", "not_reported",
     "not reported", "not-report", "unknown"
@@ -129,8 +126,6 @@ def normalize_doi(x):
     s = s.lower()
     s = re.sub(r"^https?://(dx\.)?doi\.org/", "", s)
     s = re.sub(r"^doi:\s*", "", s)
-    # Accept canonical DOIs and PDF filenames under any parent directory.
-    # Example: ...\10.1021_jacs.7b09983_SI.pdf -> 10.1021/jacs.7b09983
     if s.endswith(".pdf"):
         s = re.split(r"[\\/]", s)[-1]
     match = re.search(r"10\.\d{4,9}[/_][^\s\\]+", s)
@@ -233,12 +228,7 @@ def extract_primary_metal_element(row):
     return "Me_unknown"
 
 def build_cluster_key(row, cluster_metal_mode="precursor", include_modulator_in_cluster=False):
-    """
-    Main holdout grouping.
-    Default grouping: primary metal precursor + all linkers + all solvents.
-    Precursor grouping distinguishes salts such as CdCl2 and Cd(NO3)2 even
-    when their linker and solvent sets match. Element grouping merges them.
-    """
+    """Group by metal, linker set, and solvent set, optionally including modulators."""
     if cluster_metal_mode == "element":
         metal_key = norm_for_key(extract_primary_metal_element(row))
     elif cluster_metal_mode == "precursor":
@@ -282,7 +272,6 @@ def canonical_condition_key(row):
     return json.dumps(key, sort_keys=True, ensure_ascii=False)
 
 def forced_question_condition_key(conditions):
-    # Apply canonical_condition_key normalization to benchmark conditions.
     key = {}
     for k, v in conditions.items():
         if isinstance(v, (float, int, np.floating, np.integer)):
@@ -317,9 +306,6 @@ def write_jsonl(df, path, seed=None, *, system_prompt, shuffle_output=True):
         for _, row in out.iterrows():
             f.write(json.dumps(to_messages_record(row, system_prompt), ensure_ascii=False) + "\n")
 
-# --------------------------
-# Metadata
-# --------------------------
 def load_publication_years(path):
     meta = (pd.read_csv(path, low_memory=False) if Path(path).suffix.lower() == ".csv"
             else pd.read_excel(path))
@@ -343,9 +329,7 @@ def load_publication_years(path):
             .agg(choose_year)
     )
 
-# --------------------------
-# Holdout cluster choice
-# --------------------------
+# Holdout selection
 def pn_ratio_from_counts(pos: int, neg: int) -> float:
     return float(pos) / float(neg) if neg else math.inf
 
@@ -607,9 +591,7 @@ def enforce_equal_pn_ratio(
         ),
     }
 
-# --------------------------
-# Year bins inside train
-# --------------------------
+# Publication-year subsets
 def make_contiguous_year_bins(train_df, n_bins):
     ydf = train_df[train_df["publication_year"].notna()].copy()
     if ydf.empty:
@@ -796,7 +778,6 @@ def prepare(settings):
     n_raw = len(full_df)
     labels_raw = count_labels(full_df)
 
-    # Link DOI to publication year.
     year_map = load_publication_years(FULL_METADATA_PATH)
     full_df["doi_norm"] = pd.Series(None, index=full_df.index, dtype=object)
     for doi_col in ["doi", "DOI", "main_pdf", "si_pdf"]:
@@ -804,7 +785,6 @@ def prepare(settings):
             full_df["doi_norm"] = full_df["doi_norm"].fillna(full_df[doi_col].map(normalize_doi))
     full_df = full_df.merge(year_map, on="doi_norm", how="left")
 
-    # Required information for this exact classifier input.
     def has_any(row, cols):
         return any(clean_str(row.get(c)) is not None for c in cols)
 
@@ -818,8 +798,6 @@ def prepare(settings):
         lambda r: has_any(r, ["solvent_main", "solvent_main_abbr", "solvent_secondary", "solvent_secondary_abbr"]),
         axis=1
     )
-    # Keep rows with at least two of M/L ratio, metal concentration, and temperature.
-    # Drop when more than one of these numeric fields are missing/unparseable.
     numeric_present = pd.DataFrame({
         "M_L_ratio": full_df["M_L_ratio"].map(lambda x: parse_ml_ratio(x) is not None),
         "metal_concentration_mM": full_df["metel_concnertation"].map(lambda x: to_float(x) is not None),
@@ -833,7 +811,7 @@ def prepare(settings):
         raise ValueError("No records remain after required-field filtering.")
     labels_after_required = count_labels(filtered_df)
 
-    # Drop N rows from contradictions: same model input, both labels. Keep P rows.
+    # Prefer positive records when labels conflict.
     filtered_df["condition_key"] = filtered_df.apply(canonical_condition_key, axis=1)
     filtered_df["cluster_key"] = filtered_df.apply(lambda row: build_cluster_key(row, CLUSTER_METAL_MODE, INCLUDE_MODULATOR_IN_CLUSTER), axis=1)
     forced_keys = {
@@ -861,8 +839,7 @@ def prepare(settings):
         filtered_df = filtered_df.drop_duplicates(subset=["condition_key", "is_success"]).copy()
         n_deduped_rows = before - len(filtered_df)
 
-    # Main split by primary metal + all linkers + all solvents.
-    # Protect one surviving record per matched question during P/N balancing.
+    # Keep one example per matched question during balancing.
     representative_ids = set(
         filtered_df[filtered_df["is_forced_condition"]]
         .sort_values("source_row_id")
@@ -870,7 +847,6 @@ def prepare(settings):
     )
     filtered_df["is_forced_representative"] = filtered_df["source_row_id"].isin(representative_ids)
 
-    # Match benchmark questions by the eight input fields after quality filtering.
     forced_question_mask = pd.Series(False, index=filtered_df.index)
     forced_question_matches = []
     missing_forced_questions = []
@@ -893,7 +869,6 @@ def prepare(settings):
         filtered_df, HOLDOUT_FRAC, PN_MODE, raw_pn_ratio, settings=settings
     )
 
-    # Keep whole clusters together, including all forced question clusters.
     filtered_df["is_holdout"] = filtered_df["cluster_key"].isin(holdout_clusters)
     train_df = filtered_df[~filtered_df["is_holdout"]].copy()
     holdout_df = filtered_df[filtered_df["is_holdout"]].copy()
@@ -910,18 +885,16 @@ def prepare(settings):
         filtered_df = filtered_df[filtered_df["source_row_id"].isin(kept_ids)].copy()
         forced_question_mask = forced_question_mask.reindex(filtered_df.index, fill_value=False)
 
-    # Check leakage before creating any output files.
     validate_split(train_df, holdout_df, forced_keys)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Write main split.
     _write_jsonl(train_df, TRAIN_OUT, seed=RNG_SEED + 1)
     _write_jsonl(holdout_df, HOLDOUT_OUT, seed=RNG_SEED + 2)
 
     with open(CLASS_MAP_OUT, "w", encoding="utf-8") as f:
         json.dump({"P": "success", "N": "failure"}, f, ensure_ascii=False, indent=2)
 
-    # Write year bins and cumulative year files within train only.
+    # Build year subsets from training records only.
     year_outputs = []
     bins = make_contiguous_year_bins(train_df, YEAR_BINS)
 
@@ -939,8 +912,6 @@ def prepare(settings):
             "labels": count_labels(b["df"]),
         })
 
-    # Cumulative 1+2 and 1+2+3 only. No 1 because it is the first bin;
-    # no 1+2+3+4 because it is essentially full train for rows with known year.
     for upto in [2, 3]:
         if len(bins) >= upto:
             cum_df = pd.concat([b["df"] for b in bins[:upto]], ignore_index=False)
@@ -958,7 +929,6 @@ def prepare(settings):
                 "labels": count_labels(cum_df),
             })
 
-    # Also write five-period year bins and cumulative files within train only.
     year_outputs_5periods = []
     bins_5periods = make_contiguous_year_bins(train_df, YEAR_BINS_5)
 
@@ -976,7 +946,6 @@ def prepare(settings):
             "labels": count_labels(b["df"]),
         })
 
-    # Cumulative 1+2, 1+2+3, and 1+2+3+4 for the five-period version.
     for upto in [2, 3, 4]:
         if len(bins_5periods) >= upto:
             cum_df = pd.concat([b["df"] for b in bins_5periods[:upto]], ignore_index=False)
